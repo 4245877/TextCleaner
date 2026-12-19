@@ -62,7 +62,7 @@
 
     <Window.InputBindings>
         <KeyBinding Key="F5" Command="{Binding AnalyzeCommand}" />
-        <KeyBinding Key="Escape" Command="{Binding AnalyzeCancelCommand}" />
+        <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
     </Window.InputBindings>
 
     <Grid Margin="16">
@@ -106,8 +106,17 @@
                       AutomationProperties.LabeledBy="{Binding ElementName=ProfileLabel}">
                 <ComboBoxItem Content="{DynamicResource Profile.Safe}" Tag="{x:Static profiles:ProcessingProfileKind.Safe}" />
                 <ComboBoxItem Content="{DynamicResource Profile.Standard}" Tag="{x:Static profiles:ProcessingProfileKind.Standard}" />
-                <ComboBoxItem Content="{DynamicResource Profile.Academic}" Tag="{x:Static profiles:ProcessingProfileKind.Academic}" />
-                <ComboBoxItem Content="{DynamicResource Profile.Custom}" Tag="{x:Static profiles:ProcessingProfileKind.Custom}" />
+                <!-- Профили ещё не реализованы: показаны, но недоступны -->
+                <ComboBoxItem Content="{DynamicResource Profile.Academic}"
+                              Tag="{x:Static profiles:ProcessingProfileKind.Academic}"
+                              IsEnabled="False"
+                              ToolTip="{DynamicResource Profile.NotAvailable.ToolTip}"
+                              ToolTipService.ShowOnDisabled="True" />
+                <ComboBoxItem Content="{DynamicResource Profile.Custom}"
+                              Tag="{x:Static profiles:ProcessingProfileKind.Custom}"
+                              IsEnabled="False"
+                              ToolTip="{DynamicResource Profile.NotAvailable.ToolTip}"
+                              ToolTipService.ShowOnDisabled="True" />
             </ComboBox>
 
             <Button DockPanel.Dock="Right"
@@ -213,15 +222,23 @@
                                    Visibility="{Binding IsResultEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </Grid>
 
+                    <!-- Значения появляются после обработки и сбрасываются при изменении текста или профиля -->
                     <Border Grid.Row="2" Style="{StaticResource Card.Footer}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Style="{StaticResource Text.Caption}">
+                            <TextBlock Style="{StaticResource Text.Caption}"
+                                       ToolTip="{DynamicResource Result.Stats.Characters.ToolTip}"
+                                       AutomationProperties.AutomationId="ResultCharacterCount">
                                 <Run Text="{DynamicResource Stats.Characters}" />
-                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding ProcessingResult.GraphemeCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
                             </TextBlock>
-                            <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}">
+                            <TextBlock Margin="20,0,0,0"
+                                       Style="{StaticResource Text.Caption}"
+                                       ToolTip="{DynamicResource Result.Stats.Words.ToolTip}"
+                                       AutomationProperties.AutomationId="ResultWordCount">
                                 <Run Text="{DynamicResource Stats.Words}" />
-                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding ProcessingResult.WordCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
                             </TextBlock>
                         </StackPanel>
                     </Border>
@@ -251,9 +268,10 @@
                         AutomationProperties.AutomationId="AnalyzeButton" />
                 <Button Margin="8,0,0,0"
                         Style="{StaticResource Button.Accent}"
-                        IsEnabled="False"
+                        Command="{Binding ProcessCommand}"
                         Content="{DynamicResource Actions.Process}"
                         ToolTip="{DynamicResource Actions.Process.ToolTip}"
+                        ToolTipService.ShowOnDisabled="True"
                         AutomationProperties.AutomationId="ProcessButton" />
                 <Button Margin="8,0,0,0"
                         Command="{Binding ClearCommand}"
@@ -280,24 +298,36 @@
                         <TextBlock DockPanel.Dock="Left"
                                    Style="{StaticResource Text.PanelHeader}"
                                    Text="{DynamicResource Changes.Header}" />
-                        <!-- Замечания и предупреждения — итог анализа; показатели исправлений появятся с обработкой текста -->
+                        <!-- Замечания и предупреждения — итог анализа; исправления, удалённые и заменённые символы — итог обработки -->
                         <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Text.Caption}" AutomationProperties.AutomationId="IssueCount">
                                 <Run Text="{DynamicResource Changes.Issues}" />
                                 <Run Style="{StaticResource Text.MetricValue}"
                                      Text="{Binding IssueCount, Mode=OneWay, StringFormat=N0, TargetNullValue={StaticResource Common.NoValue}}" />
                             </TextBlock>
-                            <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}">
+                            <TextBlock Margin="20,0,0,0"
+                                       Style="{StaticResource Text.Caption}"
+                                       ToolTip="{DynamicResource Changes.Fixes.ToolTip}"
+                                       AutomationProperties.AutomationId="FixCount">
                                 <Run Text="{DynamicResource Changes.Fixes}" />
-                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding FixCount, Mode=OneWay, StringFormat=N0, TargetNullValue={StaticResource Common.NoValue}}" />
                             </TextBlock>
-                            <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}">
+                            <TextBlock Margin="20,0,0,0"
+                                       Style="{StaticResource Text.Caption}"
+                                       ToolTip="{DynamicResource Changes.Removed.ToolTip}"
+                                       AutomationProperties.AutomationId="RemovedCount">
                                 <Run Text="{DynamicResource Changes.Removed}" />
-                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding RemovedCount, Mode=OneWay, StringFormat=N0, TargetNullValue={StaticResource Common.NoValue}}" />
                             </TextBlock>
-                            <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}">
+                            <TextBlock Margin="20,0,0,0"
+                                       Style="{StaticResource Text.Caption}"
+                                       ToolTip="{DynamicResource Changes.Replaced.ToolTip}"
+                                       AutomationProperties.AutomationId="ReplacedCount">
                                 <Run Text="{DynamicResource Changes.Replaced}" />
-                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding ReplacedCount, Mode=OneWay, StringFormat=N0, TargetNullValue={StaticResource Common.NoValue}}" />
                             </TextBlock>
                             <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}" AutomationProperties.AutomationId="WarningCount">
                                 <Run Text="{DynamicResource Changes.Warnings}" />
@@ -329,15 +359,15 @@
                                    Foreground="{DynamicResource Brush.Text.Secondary}"
                                    Text="{StaticResource Icon.Info}" />
 
-                        <!-- Состояние анализа -->
+                        <!-- Состояние анализа и обработки -->
                         <DockPanel Grid.Row="0" Grid.Column="1">
                             <Button DockPanel.Dock="Right"
                                     Margin="12,0,0,0"
                                     VerticalAlignment="Top"
-                                    Command="{Binding AnalyzeCancelCommand}"
+                                    Command="{Binding CancelCommand}"
                                     Content="{DynamicResource Analysis.Cancel}"
                                     ToolTip="{DynamicResource Analysis.Cancel.ToolTip}"
-                                    Visibility="{Binding IsAnalysisRunning, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     AutomationProperties.AutomationId="CancelAnalysisButton" />
                             <!-- Число замечаний по уровням важности -->
                             <StackPanel DockPanel.Dock="Right"
@@ -425,6 +455,59 @@
                                             <Setter Property="Visibility" Value="Collapsed" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding AnalysisState}" Value="{x:Static viewModels:AnalysisState.Failed}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <!-- Состояние обработки (появляется после первого нажатия «Обработать») -->
+                                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.AutomationId="ProcessingStatus">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ProcessingState}" Value="{x:Static viewModels:ProcessingState.NotStarted}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding ProcessingState}" Value="{x:Static viewModels:ProcessingState.Running}">
+                                                    <Setter Property="Text" Value="{DynamicResource Processing.Status.Running}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding ProcessingState}" Value="{x:Static viewModels:ProcessingState.Completed}">
+                                                    <Setter Property="Text" Value="{DynamicResource Processing.Status.Completed}" />
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding ProcessingState}" Value="{x:Static viewModels:ProcessingState.Completed}" />
+                                                        <Condition Binding="{Binding ProcessingResult.IsChanged}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Text" Value="{DynamicResource Processing.Status.CompletedNoChanges}" />
+                                                </MultiDataTrigger>
+                                                <DataTrigger Binding="{Binding ProcessingState}" Value="{x:Static viewModels:ProcessingState.Canceled}">
+                                                    <Setter Property="Text" Value="{DynamicResource Processing.Status.Canceled}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding ProcessingState}" Value="{x:Static viewModels:ProcessingState.Outdated}">
+                                                    <Setter Property="Text" Value="{DynamicResource Processing.Status.Outdated}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding ProcessingState}" Value="{x:Static viewModels:ProcessingState.Failed}">
+                                                    <Setter Property="Text" Value="{DynamicResource Processing.Status.Failed}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <TextBlock Margin="0,4,0,0"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Brush.Severity.Critical}"
+                                           Text="{Binding ProcessingErrorMessage}"
+                                           AutomationProperties.AutomationId="ProcessingError">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ProcessingState}" Value="{x:Static viewModels:ProcessingState.Failed}">
                                                     <Setter Property="Visibility" Value="Visible" />
                                                 </DataTrigger>
                                             </Style.Triggers>

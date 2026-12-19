@@ -1,5 +1,6 @@
 using System.Windows;
 using TextCleaner.Core.Analysis;
+using TextCleaner.Core.Pipeline;
 using TextCleaner.Desktop.ViewModels;
 using TextCleaner.Desktop.Views;
 
@@ -10,7 +11,7 @@ namespace TextCleaner.Desktop;
 /// и сервисы ядра.
 /// </summary>
 /// <remarks>
-/// Зависимости собираются вручную: на этапе 2 единственный сервис ядра — анализатор текста.
+/// Зависимости собираются вручную: сервисов ядра два — анализатор и обработчик текста.
 /// Контейнер внедрения зависимостей будет оправдан, когда сервисов станет больше (см. docs/ARCHITECTURE.md).
 /// </remarks>
 public partial class App : Application
@@ -20,7 +21,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        var mainWindow = new MainWindow(new MainWindowViewModel(new TextAnalyzer()));
+        var mainWindow = new MainWindow(new MainWindowViewModel(new TextAnalyzer(), new TextProcessor()));
         MainWindow = mainWindow;
         mainWindow.Show();
     }

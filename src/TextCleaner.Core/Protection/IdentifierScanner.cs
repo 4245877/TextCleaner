@@ -1,4 +1,6 @@
 using System.Buffers;
+using System.Globalization;
+using System.Text;
 using TextCleaner.Core.Models;
 
 namespace TextCleaner.Core.Protection;
@@ -92,7 +94,7 @@ internal static class IdentifierScanner
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (index > 0 && char.IsLetterOrDigit(text[index - 1]))
+            if (FollowsLetterOrDigit(text, index))
             {
                 continue;
             }
@@ -184,6 +186,29 @@ internal static class IdentifierScanner
         {
             end = tenEnd;
             return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Перед подписью «ISBN» стоит буква или цифра, то есть подпись — часть другого слова. Комбинируемые знаки
+    /// и мягкие переносы (U+00AD) пропускаются: они принадлежат предыдущей букве. Иначе распознавание зависело бы
+    /// от формы нормализации («e» с U+0301 и «é» — одна буква) и менялось бы после очистки текста. В отличие от
+    /// других защищённых фрагментов, подпись не входит во фрагмент, поэтому обработка не может защитить её соседей.
+    /// </summary>
+    private static bool FollowsLetterOrDigit(string text, int index)
+    {
+        while (index > 0)
+        {
+            Rune.DecodeLastFromUtf16(text.AsSpan(0, index), out var rune, out var length);
+            if (rune.Value != '\u00AD' && Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.NonSpacingMark
+                or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark))
+            {
+                return Rune.IsLetterOrDigit(rune);
+            }
+
+            index -= length;
         }
 
         return false;

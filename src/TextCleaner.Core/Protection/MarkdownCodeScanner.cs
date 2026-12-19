@@ -31,6 +31,13 @@ internal static class MarkdownCodeScanner
             cancellationToken.ThrowIfCancellationRequested();
 
             var content = lines.GetLineContent(line);
+            if (line == 0 && ByteOrderMark.IsAtStart(text))
+            {
+                // Метка порядка байтов — признак кодировки, а не часть первой строки: блок кода может начинаться
+                // сразу после неё (так же, как после удаления метки при очистке текста).
+                content = TextSpan.FromBounds(1, content.End);
+            }
+
             if (!TryReadFence(text, content, out var fenceCharacter, out var fenceLength, out var infoStart)
                 || (fenceCharacter == '`' && text.AsSpan(infoStart, content.End - infoStart).Contains('`')))
             {

@@ -101,6 +101,8 @@ public sealed class ProtectedSpanTests
     [InlineData("ISBN 12345")]
     [InlineData("ISBN 03064061521")]
     [InlineData("phone 0-306-40615-2")]
+    [InlineData("e\u0301ISBN 0-306-40615-2")] // подпись — продолжение слова: «e» с U+0301 — это «é»
+    [InlineData("a\u00ADISBN 0-306-40615-2")]
     public void UnlabeledOrMalformedIsbn_IsNotRecognized(string text)
     {
         Assert.Empty(TestAnalysis.Analyze(text).ProtectedSpans);
@@ -138,6 +140,17 @@ public sealed class ProtectedSpanTests
         Assert.All(spans, span => Assert.Equal(ProtectedSpanKind.CodeBlock, span.Kind));
         Assert.Equal("```csharp\nvar x = 1;\n```", Text.Substring(spans[0].Span.Start, spans[0].Span.Length));
         Assert.Equal("~~~~\ncode\n~~~~", Text.Substring(spans[1].Span.Start, spans[1].Span.Length));
+    }
+
+    [Fact]
+    public void CodeBlock_CanStartAfterByteOrderMark()
+    {
+        const string Text = "\uFEFF```\ncode\n```";
+
+        var span = Assert.Single(TestAnalysis.Analyze(Text).ProtectedSpans);
+
+        Assert.Equal(ProtectedSpanKind.CodeBlock, span.Kind);
+        Assert.Equal(TextSpan.FromBounds(1, Text.Length), span.Span);
     }
 
     [Fact]
