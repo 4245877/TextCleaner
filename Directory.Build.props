@@ -23,7 +23,10 @@
   <PropertyGroup Label="Сведения о продукте">
     <Product>TextCleaner</Product>
     <Company>TextCleaner</Company>
-    <Version>0.1.0</Version>
+    <Copyright>© 2026 TextCleaner</Copyright>
+    <Version>1.0.0</Version>
+    <!-- Версия продукта в свойствах файла — ровно номер версии, без идентификатора ревизии исходного кода. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
 </Project>

@@ -22,11 +22,22 @@ internal static class ProtectedSpanLookup
         return index < protectedSpans.Count && protectedSpans[index].Span.Start <= span.End;
     }
 
-    /// <summary>Защищённый фрагмент вида <paramref name="kind"/> заканчивается ровно на смещении <paramref name="offset"/>.</summary>
-    public static bool EndsAt(IReadOnlyList<ProtectedSpan> protectedSpans, int offset, ProtectedSpanKind kind)
+    /// <summary>
+    /// Перед смещением — адрес электронной почты и, возможно, точки или дефисы после него (в адрес они не входят).
+    /// После удаления невидимого символа или замены тире дефисом домен продолжился бы за них: «a@b.com-» и следующая
+    /// буква дают «a@b.com-x», и адрес перестал бы распознаваться.
+    /// </summary>
+    public static bool FollowsEmailAddress(string text, IReadOnlyList<ProtectedSpan> protectedSpans, int offset)
     {
-        var index = FindFirstEndingAfter(protectedSpans, offset, inclusive: true);
-        return index < protectedSpans.Count && protectedSpans[index].Span.End == offset && protectedSpans[index].Kind == kind;
+        var end = offset;
+        while (end > 0 && text[end - 1] is '.' or '-')
+        {
+            end--;
+        }
+
+        var index = FindFirstEndingAfter(protectedSpans, end, inclusive: true);
+        return index < protectedSpans.Count && protectedSpans[index].Span.End == end
+            && protectedSpans[index].Kind == ProtectedSpanKind.Email;
     }
 
     /// <summary>

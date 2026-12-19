@@ -10,7 +10,6 @@
 
     <FontFamily x:Key="Font.Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-    <sys:String x:Key="Icon.Settings">&#xE713;</sys:String>
     <sys:String x:Key="Icon.ChevronDown">&#xE70D;</sys:String>
     <sys:String x:Key="Icon.CheckMark">&#xE73E;</sys:String>
     <sys:String x:Key="Icon.Info">&#xE946;</sys:String>

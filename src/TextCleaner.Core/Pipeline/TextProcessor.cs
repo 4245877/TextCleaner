@@ -5,7 +5,9 @@ using TextCleaner.Core.Analysis;
 using TextCleaner.Core.Analysis.Statistics;
 using TextCleaner.Core.Models;
 using TextCleaner.Core.Profiles;
+using TextCleaner.Core.Rules.Homoglyphs;
 using TextCleaner.Core.Rules.InvisibleCharacters;
+using TextCleaner.Core.Rules.Typography;
 using TextCleaner.Core.Rules.UnicodeNormalization;
 using TextCleaner.Core.Unicode;
 
@@ -18,9 +20,10 @@ namespace TextCleaner.Core.Pipeline;
 /// <remarks>
 /// <para>
 /// Порядок: удаление начальной метки порядка байтов, правки промежутков между видимыми символами
-/// (<see cref="GapCleaner"/>), нормализация NFC фрагментов, найденных анализом. Правки, которые пересекают
-/// защищённый фрагмент (ссылку, адрес почты, DOI, ISBN, код) или примыкают к нему, не применяются.
-/// Если правки пересекаются, остаётся правка промежутка: её результат уже в форме NFC.
+/// (<see cref="GapCleaner"/>), в стандартном профиле — замена латинских букв в кириллических словах и презентационных
+/// форм тире, которые анализ признал однозначными, затем нормализация NFC фрагментов, найденных анализом. Правки,
+/// которые пересекают защищённый фрагмент (ссылку, адрес почты, DOI, ISBN, код) или могут повлиять на его
+/// распознавание, не применяются. Правки не пересекаются: части текста, которые уже меняет другая правка, NFC пропускает.
 /// </para>
 /// <para>
 /// Все правки задаются в координатах исходного текста и применяются за один проход. Обработка идемпотентна:
@@ -89,42 +92,80 @@ public sealed class TextProcessor : ITextProcessor
     /// <summary>Правки текста без начальной метки порядка байтов, упорядоченные по положению.</summary>
     private static List<PlannedEdit> PlanContentEdits(TextAnalysisResult analysis, bool isStandard, CancellationToken cancellationToken)
     {
-        var gapEdits = GapCleaner.FindEdits(analysis.Text, analysis.ProtectedSpans, UnicodeReferenceData.Instance, isStandard, cancellationToken);
-        var normalizationEdits = FindNormalizationEdits(analysis, cancellationToken);
-
-        // Обе последовательности упорядочены и внутри себя не пересекаются; правка NFC, пересекающая правку
-        // промежутка (например, U+2000, который заменяется обычным пробелом), отбрасывается.
-        var result = new List<PlannedEdit>(gapEdits.Count + normalizationEdits.Count);
-        var next = 0;
-        foreach (var edit in normalizationEdits)
+        var edits = GapCleaner.FindEdits(analysis.Text, analysis.ProtectedSpans, UnicodeReferenceData.Instance, isStandard, cancellationToken);
+        if (isStandard)
         {
-            while (next < gapEdits.Count && gapEdits[next].Span.End <= edit.Span.Start)
-            {
-                result.Add(gapEdits[next++]);
-            }
-
-            if (next < gapEdits.Count && gapEdits[next].Span.Start < edit.Span.End)
-            {
-                continue;
-            }
-
-            result.Add(edit);
+            edits.AddRange(FindReplacementEdits(analysis, cancellationToken));
+            SortByPosition(edits);
         }
 
-        result.AddRange(gapEdits.Skip(next));
+        edits.AddRange(FindNormalizationEdits(analysis, edits, cancellationToken));
+        SortByPosition(edits);
+        return edits;
+    }
+
+    /// <summary>Упорядочивает правки. Правки не пересекаются, поэтому их начала различны и порядок однозначен.</summary>
+    private static void SortByPosition(List<PlannedEdit> edits) =>
+        edits.Sort(static (left, right) => left.Span.Start.CompareTo(right.Span.Start));
+
+    /// <summary>
+    /// Замены символов по замечаниям, в которых анализ признал замену однозначной: латинских букв в кириллических
+    /// словах (homoglyph.latin-in-cyrillic) и презентационных форм тире (typography.presentation-dash).
+    /// </summary>
+    private static List<PlannedEdit> FindReplacementEdits(TextAnalysisResult analysis, CancellationToken cancellationToken)
+    {
+        var text = analysis.Text;
+        var result = new List<PlannedEdit>();
+        foreach (var issue in analysis.Issues)
+        {
+            string? replacement = null;
+            if (string.Equals(issue.RuleId, HomoglyphDetector.LatinInCyrillic.Id, StringComparison.Ordinal))
+            {
+                // Буква остаётся буквой, поэтому замена рядом с защищённым фрагментом на его распознавание не влияет.
+                if (issue.ProtectedSpan is null)
+                {
+                    replacement = HomoglyphTable.ToCyrillic(text.Substring(issue.Span.Start, issue.Span.Length));
+                }
+            }
+            else if (string.Equals(issue.RuleId, DashDetector.PresentationDash.Id, StringComparison.Ordinal)
+                && CanReplaceDash(analysis, issue.Span))
+            {
+                replacement = new string(DashDetector.GetStandardForm(text[issue.Span.Start])!.Value, issue.Span.Length);
+            }
+
+            if (replacement is not null)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                result.Add(new PlannedEdit(issue.Span, replacement, issue.RuleId));
+            }
+        }
+
         return result;
     }
 
     /// <summary>
+    /// Тире можно заменить, если это не изменит распознавание соседнего защищённого фрагмента: дефис может продолжить
+    /// адрес почты или помешать распознать «www.».
+    /// </summary>
+    private static bool CanReplaceDash(TextAnalysisResult analysis, TextSpan span) =>
+        !ProtectedSpanLookup.OverlapsOrTouches(analysis.ProtectedSpans, span)
+        && !ProtectedSpanLookup.FollowsEmailAddress(analysis.Text, analysis.ProtectedSpans, span.Start);
+
+    /// <summary>
     /// Правки NFC для фрагментов, которые нашёл анализ (правило normalization.not-nfc). Фрагмент нормализуется
     /// по частям между символами промежутков (пробелами, U+200B, U+00AD): эти символы ни с чем не соединяются
-    /// при нормализации, поэтому результат тот же, а правка промежутка (например, замена U+2000 обычным пробелом)
-    /// не мешает нормализовать соседние буквы в том же проходе.
+    /// при нормализации, поэтому результат тот же. Части, которые уже меняют правки <paramref name="edits"/>
+    /// (например, U+2000 заменяется обычным пробелом, а «i» с U+0308 — буквой «ї»), пропускаются: их замены уже
+    /// в форме NFC, а остаток фрагмента нормализуется в том же проходе.
     /// </summary>
-    private static List<PlannedEdit> FindNormalizationEdits(TextAnalysisResult analysis, CancellationToken cancellationToken)
+    private static List<PlannedEdit> FindNormalizationEdits(
+        TextAnalysisResult analysis,
+        List<PlannedEdit> edits,
+        CancellationToken cancellationToken)
     {
         var text = analysis.Text;
         var result = new List<PlannedEdit>();
+        var next = 0;
         foreach (var issue in analysis.Issues)
         {
             if (!string.Equals(issue.RuleId, NormalizationDetector.NotNfc.Id, StringComparison.Ordinal))
@@ -135,10 +176,22 @@ public sealed class TextProcessor : ITextProcessor
             cancellationToken.ThrowIfCancellationRequested();
             for (var start = issue.Span.Start; start < issue.Span.End;)
             {
+                while (next < edits.Count && edits[next].Span.End <= start)
+                {
+                    next++;
+                }
+
+                if (next < edits.Count && edits[next].Span.Start <= start)
+                {
+                    start = edits[next].Span.End;
+                    continue;
+                }
+
+                var limit = next < edits.Count ? Math.Min(issue.Span.End, edits[next].Span.Start) : issue.Span.End;
                 var end = start + 1;
                 if (!GapCleaner.IsGapCharacter(text[start]))
                 {
-                    while (end < issue.Span.End && !GapCleaner.IsGapCharacter(text[end]))
+                    while (end < limit && !GapCleaner.IsGapCharacter(text[end]))
                     {
                         end++;
                     }

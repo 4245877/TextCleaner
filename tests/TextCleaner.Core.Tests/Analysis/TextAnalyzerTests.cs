@@ -241,6 +241,7 @@ public sealed partial class TextAnalyzerTests
         + "сло\u200Bво a\u200Cb a\u200Db a\u2060b \u00ADx a\u034Fb a\u180Eb A\uFE0F x\U000E0068\U000E0069 a\u2062b a\uFFF9b\r\n"
         + "\uFEFF a\u00A0b a\u202Fb a\u2009b a\u3000b a\u1680b a   b a \u00A0b trailing \r\n"
         + "e\u0301 \u0301 a\u0300\u0301\u0302\u0303\u0304\u0305 \u0435\u0301\u0301 https://exa\u200Bmple.com `code  x`\r\n"
+        + "\u0063истема прив\u0069т W\u043Erd \uFE58 \u2011\r\n"
         + "lf\nnel\u0085ls\u2028ps\u2029end";
 
     internal static string BuildLargeText(int length)

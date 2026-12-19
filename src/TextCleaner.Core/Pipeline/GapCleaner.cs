@@ -22,8 +22,9 @@ namespace TextCleaner.Core.Pipeline;
 /// остаётся один пробел, а не два.
 /// </para>
 /// <para>
-/// Соседи промежутка — символы не из этого набора, и правила очистки их не удаляют (нормализация NFC
-/// заменяет их, сохраняя общую категорию и письменность). Поэтому при повторной обработке те же промежутки
+/// Соседи промежутка — символы не из этого набора, и правила очистки их не удаляют. Замены (нормализация NFC,
+/// похожие буквы, формы тире) сохраняют свойства, на которые опираются решения: общую категорию, регистр
+/// и принадлежность к латинице, кириллице или греческому письму. Поэтому при повторной обработке те же промежутки
 /// оказываются в том же окружении и не меняются: обработка идемпотентна.
 /// </para>
 /// </remarks>
@@ -165,7 +166,8 @@ internal sealed class GapCleaner
         // Промежуток из одних невидимых символов рядом с защищённым фрагментом не меняется: после удаления
         // соседний символ оказался бы вплотную к фрагменту и мог бы изменить его распознавание
         // (например, «www.» сразу после точки не считается началом адреса).
-        if (spaceCount == 0 && (ProtectedSpanLookup.OverlapsOrTouches(_protectedSpans, gap) || FollowsEmailAddress(start)))
+        if (spaceCount == 0 && (ProtectedSpanLookup.OverlapsOrTouches(_protectedSpans, gap)
+            || ProtectedSpanLookup.FollowsEmailAddress(_text, _protectedSpans, start)))
         {
             return;
         }
@@ -339,22 +341,6 @@ internal sealed class GapCleaner
         return !(nextIsLetter && Rune.IsUpper(new Rune(next)) && IsFollowedByPeriod(end));
     }
 
-    /// <summary>
-    /// Перед смещением — адрес электронной почты и, возможно, точки или дефисы после него (в адрес они не входят).
-    /// После удаления невидимого символа домен продолжился бы за них: «a@b.com-» и следующая буква дают
-    /// «a@b.com-x», и адрес перестал бы распознаваться.
-    /// </summary>
-    private bool FollowsEmailAddress(int offset)
-    {
-        var end = offset;
-        while (end > 0 && _text[end - 1] is '.' or '-')
-        {
-            end--;
-        }
-
-        return ProtectedSpanLookup.EndsAt(_protectedSpans, end, ProtectedSpanKind.Email);
-    }
-
     /// <summary>Мягкий перенос стоит внутри слова: слева и справа буквы латиницы, кириллицы или греческого письма.</summary>
     private bool IsInsideOrdinaryWord(int start, int end)
     {
@@ -399,7 +385,8 @@ internal sealed class GapCleaner
 
     /// <summary>
     /// Буква — отдельное слово: перед ней (без учёта комбинируемых знаков и символов U+00AD и U+200B, которые
-    /// очистка может удалить) нет буквы, цифры, апострофа или дефиса.
+    /// очистка может удалить) нет буквы, цифры, апострофа или дефиса. Презентационные формы дефиса считаются
+    /// дефисами: очистка заменяет их обычным.
     /// </summary>
     private bool IsSingleLetterWord(int letterOffset)
     {
@@ -410,7 +397,8 @@ internal sealed class GapCleaner
         }
 
         var codePoint = CodePointAt(before);
-        return !IsWordCharacter(codePoint) && codePoint is not ('\'' or '\u2019' or '-' or '\u2010' or '\u2011');
+        return !IsWordCharacter(codePoint)
+            && codePoint is not ('\'' or '\u2019' or '-' or '\u2010' or '\u2011' or '\uFE63' or '\uFF0D');
     }
 
     /// <summary>За буквой, начинающейся со смещения, идёт точка (комбинируемые знаки, U+00AD и U+200B пропускаются).</summary>

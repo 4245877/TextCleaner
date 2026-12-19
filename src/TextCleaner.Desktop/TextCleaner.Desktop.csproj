@@ -14,13 +14,17 @@
     <RootNamespace>TextCleaner.Desktop</RootNamespace>
     <!-- Манифест объявляет поддержку Windows 10/11 и осведомлённость о DPI каждого монитора (PerMonitorV2). -->
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Значок исполняемого файла; его же WPF показывает в заголовке окна и на панели задач.
+         Файл создаёт программа tools/IconGenerator.cs. -->
+    <ApplicationIcon>Resources\Icons\TextCleaner.ico</ApplicationIcon>
     <!-- XML-документация обязательна только для публичного API библиотек (Core, Infrastructure). -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="AvalonEdit" />
-    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- GeneratePathProperty: профиль публикации берёт из пакета тексты лицензий -->
+    <PackageReference Include="CommunityToolkit.Mvvm" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>

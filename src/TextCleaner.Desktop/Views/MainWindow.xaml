@@ -14,7 +14,7 @@
         Width="1100"
         Height="750"
         MinWidth="900"
-        MinHeight="600"
+        MinHeight="650"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Brush.Window.Background}"
         Foreground="{DynamicResource Brush.Text.Primary}"
@@ -29,8 +29,9 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <converters:EnumToResourceConverter x:Key="EnumToResourceConverter" />
         <converters:IssueToolTipConverter x:Key="IssueToolTipConverter" />
-        <!-- Минимальная высота панели: заголовок, сводка и не меньше двух строк списка замечаний -->
-        <converters:ExpandedRowHeightConverter x:Key="ExpandedRowHeightConverter" ExpandedMinHeight="250" />
+        <!-- Минимальная высота панели: заголовок, состояние анализа и обработки, сводка и не меньше двух строк
+             списка замечаний — и при самой узкой ширине окна, когда сводка занимает больше строк -->
+        <converters:ExpandedRowHeightConverter x:Key="ExpandedRowHeightConverter" ExpandedMinHeight="300" />
 
         <!-- Метка уровня важности в строке списка замечаний -->
         <Style x:Key="Shape.IssueSeverityMarker" TargetType="Ellipse" BasedOn="{StaticResource Shape.SeverityMarker}">
@@ -87,7 +88,7 @@
             </RowDefinition>
         </Grid.RowDefinitions>
 
-        <!-- ===== Панель инструментов: профиль обработки и настройки ===== -->
+        <!-- ===== Панель инструментов: профиль обработки ===== -->
         <DockPanel Grid.Row="0" LastChildFill="False">
             <TextBlock x:Name="ProfileLabel"
                        DockPanel.Dock="Left"
@@ -106,30 +107,7 @@
                       AutomationProperties.LabeledBy="{Binding ElementName=ProfileLabel}">
                 <ComboBoxItem Content="{DynamicResource Profile.Safe}" Tag="{x:Static profiles:ProcessingProfileKind.Safe}" />
                 <ComboBoxItem Content="{DynamicResource Profile.Standard}" Tag="{x:Static profiles:ProcessingProfileKind.Standard}" />
-                <!-- Профили ещё не реализованы: показаны, но недоступны -->
-                <ComboBoxItem Content="{DynamicResource Profile.Academic}"
-                              Tag="{x:Static profiles:ProcessingProfileKind.Academic}"
-                              IsEnabled="False"
-                              ToolTip="{DynamicResource Profile.NotAvailable.ToolTip}"
-                              ToolTipService.ShowOnDisabled="True" />
-                <ComboBoxItem Content="{DynamicResource Profile.Custom}"
-                              Tag="{x:Static profiles:ProcessingProfileKind.Custom}"
-                              IsEnabled="False"
-                              ToolTip="{DynamicResource Profile.NotAvailable.ToolTip}"
-                              ToolTipService.ShowOnDisabled="True" />
             </ComboBox>
-
-            <Button DockPanel.Dock="Right"
-                    Style="{StaticResource Button.Subtle}"
-                    IsEnabled="False"
-                    ToolTip="{DynamicResource Toolbar.Settings.ToolTip}"
-                    AutomationProperties.AutomationId="SettingsButton"
-                    AutomationProperties.Name="{DynamicResource Toolbar.Settings}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Margin="0,0,8,0" Style="{StaticResource Text.Icon}" Text="{StaticResource Icon.Settings}" />
-                    <TextBlock Text="{DynamicResource Toolbar.Settings}" />
-                </StackPanel>
-            </Button>
         </DockPanel>
 
         <!-- ===== Текстовые панели; ширину можно менять разделителем ===== -->
@@ -147,6 +125,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0"
@@ -159,6 +138,7 @@
                                                Document="{Binding SourceDocument}"
                                                Options="{StaticResource Editor.Options}"
                                                ContextMenu="{StaticResource Editor.ContextMenu.Editable}"
+                                               CommandManager.PreviewExecuted="OnSourceEditorPreviewExecuted"
                                                AutomationProperties.AutomationId="SourceEditor"
                                                AutomationProperties.Name="{DynamicResource Source.Header}" />
                         <TextBlock Margin="14,4,20,0"
@@ -167,25 +147,69 @@
                                    Visibility="{Binding IsSourceEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </Grid>
 
-                    <!-- Значения появляются после анализа и сбрасываются при изменении текста -->
-                    <Border Grid.Row="2" Style="{StaticResource Card.Footer}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Style="{StaticResource Text.Caption}"
-                                       ToolTip="{DynamicResource Stats.Characters.ToolTip}"
-                                       AutomationProperties.AutomationId="SourceCharacterCount">
-                                <Run Text="{DynamicResource Stats.Characters}" />
-                                <Run Style="{StaticResource Text.MetricValue}"
-                                     Text="{Binding Statistics.GraphemeCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
-                            </TextBlock>
+                    <!-- Очень длинные строки: почему отключён перенос по ширине или почему текст не вставлен -->
+                    <TextBlock Grid.Row="2"
+                               Margin="14,8"
+                               TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="LongLineNotice">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WordWrap, ElementName=SourceEditor}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Setter Property="Text" Value="{DynamicResource Source.LongLine.WrapDisabled}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ClipboardStatus}" Value="{x:Static viewModels:ClipboardStatus.LineTooLong}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Setter Property="Text" Value="{DynamicResource Source.LongLine.NotPasted}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Severity.Critical}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <!-- Слева — статистика: значения появляются после анализа и сбрасываются при изменении текста;
+                         справа — сообщение, если вставить текст из буфера обмена не удалось -->
+                    <Border Grid.Row="3" Style="{StaticResource Card.Footer}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Text.Caption}"
+                                           ToolTip="{DynamicResource Stats.Characters.ToolTip}"
+                                           AutomationProperties.AutomationId="SourceCharacterCount">
+                                    <Run Text="{DynamicResource Stats.Characters}" />
+                                    <Run Style="{StaticResource Text.MetricValue}"
+                                         Text="{Binding Statistics.GraphemeCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
+                                </TextBlock>
+                                <TextBlock Margin="20,0,0,0"
+                                           Style="{StaticResource Text.Caption}"
+                                           ToolTip="{DynamicResource Stats.Words.ToolTip}"
+                                           AutomationProperties.AutomationId="SourceWordCount">
+                                    <Run Text="{DynamicResource Stats.Words}" />
+                                    <Run Style="{StaticResource Text.MetricValue}"
+                                         Text="{Binding Statistics.WordCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
+                                </TextBlock>
+                            </StackPanel>
                             <TextBlock Margin="20,0,0,0"
-                                       Style="{StaticResource Text.Caption}"
-                                       ToolTip="{DynamicResource Stats.Words.ToolTip}"
-                                       AutomationProperties.AutomationId="SourceWordCount">
-                                <Run Text="{DynamicResource Stats.Words}" />
-                                <Run Style="{StaticResource Text.MetricValue}"
-                                     Text="{Binding Statistics.WordCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
+                                       HorizontalAlignment="Right"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                                       AutomationProperties.AutomationId="PasteStatus">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ClipboardStatus}" Value="{x:Static viewModels:ClipboardStatus.NothingToPaste}">
+                                                <Setter Property="Text" Value="{DynamicResource Clipboard.Status.NothingToPaste}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ClipboardStatus}" Value="{x:Static viewModels:ClipboardStatus.PasteFailed}">
+                                                <Setter Property="Text" Value="{DynamicResource Clipboard.Status.Unavailable}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
                             </TextBlock>
-                        </StackPanel>
+                        </DockPanel>
                     </Border>
                 </Grid>
             </Border>
@@ -210,7 +234,8 @@
                                Text="{DynamicResource Result.Header}" />
 
                     <Grid Grid.Row="1">
-                        <avalonEdit:TextEditor Document="{Binding ResultDocument}"
+                        <avalonEdit:TextEditor x:Name="ResultEditor"
+                                               Document="{Binding ResultDocument}"
                                                IsReadOnly="True"
                                                Options="{StaticResource Editor.Options}"
                                                ContextMenu="{StaticResource Editor.ContextMenu.ReadOnly}"
@@ -222,41 +247,62 @@
                                    Visibility="{Binding IsResultEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </Grid>
 
-                    <!-- Значения появляются после обработки и сбрасываются при изменении текста или профиля -->
+                    <!-- Слева — статистика: значения появляются после обработки и сбрасываются при изменении текста или профиля;
+                         справа — итог копирования в буфер обмена -->
                     <Border Grid.Row="2" Style="{StaticResource Card.Footer}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Style="{StaticResource Text.Caption}"
-                                       ToolTip="{DynamicResource Result.Stats.Characters.ToolTip}"
-                                       AutomationProperties.AutomationId="ResultCharacterCount">
-                                <Run Text="{DynamicResource Stats.Characters}" />
-                                <Run Style="{StaticResource Text.MetricValue}"
-                                     Text="{Binding ProcessingResult.GraphemeCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
-                            </TextBlock>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Text.Caption}"
+                                           ToolTip="{DynamicResource Result.Stats.Characters.ToolTip}"
+                                           AutomationProperties.AutomationId="ResultCharacterCount">
+                                    <Run Text="{DynamicResource Stats.Characters}" />
+                                    <Run Style="{StaticResource Text.MetricValue}"
+                                         Text="{Binding ProcessingResult.GraphemeCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
+                                </TextBlock>
+                                <TextBlock Margin="20,0,0,0"
+                                           Style="{StaticResource Text.Caption}"
+                                           ToolTip="{DynamicResource Result.Stats.Words.ToolTip}"
+                                           AutomationProperties.AutomationId="ResultWordCount">
+                                    <Run Text="{DynamicResource Stats.Words}" />
+                                    <Run Style="{StaticResource Text.MetricValue}"
+                                         Text="{Binding ProcessingResult.WordCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
+                                </TextBlock>
+                            </StackPanel>
                             <TextBlock Margin="20,0,0,0"
-                                       Style="{StaticResource Text.Caption}"
-                                       ToolTip="{DynamicResource Result.Stats.Words.ToolTip}"
-                                       AutomationProperties.AutomationId="ResultWordCount">
-                                <Run Text="{DynamicResource Stats.Words}" />
-                                <Run Style="{StaticResource Text.MetricValue}"
-                                     Text="{Binding ProcessingResult.WordCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
+                                       HorizontalAlignment="Right"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                                       AutomationProperties.AutomationId="CopyStatus">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ClipboardStatus}" Value="{x:Static viewModels:ClipboardStatus.Copied}">
+                                                <Setter Property="Text" Value="{DynamicResource Clipboard.Status.Copied}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ClipboardStatus}" Value="{x:Static viewModels:ClipboardStatus.CopyFailed}">
+                                                <Setter Property="Text" Value="{DynamicResource Clipboard.Status.Unavailable}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
                             </TextBlock>
-                        </StackPanel>
+                        </DockPanel>
                     </Border>
                 </Grid>
             </Border>
         </Grid>
 
-        <!-- ===== Действия. Нереализованные функции показаны, но отключены ===== -->
+        <!-- ===== Действия ===== -->
         <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">
             <CheckBox DockPanel.Dock="Left"
                       VerticalAlignment="Center"
-                      IsEnabled="False"
+                      IsChecked="{Binding AutoProcessOnPaste}"
                       Content="{DynamicResource Actions.AutoProcessOnPaste}"
                       ToolTip="{DynamicResource Actions.AutoProcessOnPaste.ToolTip}"
                       AutomationProperties.AutomationId="AutoProcessOnPasteCheckBox" />
 
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button IsEnabled="False"
+                <Button Command="{Binding PasteCommand}"
                         Content="{DynamicResource Actions.Paste}"
                         ToolTip="{DynamicResource Actions.Paste.ToolTip}"
                         AutomationProperties.AutomationId="PasteButton" />
@@ -279,7 +325,7 @@
                         ToolTip="{DynamicResource Actions.Clear.ToolTip}"
                         AutomationProperties.AutomationId="ClearButton" />
                 <Button Margin="8,0,0,0"
-                        IsEnabled="False"
+                        Command="{Binding CopyCommand}"
                         Content="{DynamicResource Actions.Copy}"
                         ToolTip="{DynamicResource Actions.Copy.ToolTip}"
                         AutomationProperties.AutomationId="CopyButton" />

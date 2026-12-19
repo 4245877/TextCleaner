@@ -29,7 +29,7 @@
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <!-- Подсказки отключённых кнопок объясняют, что функция появится позже. -->
+        <!-- Подсказки отключённых кнопок объясняют, почему действие недоступно. -->
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
     </Style>
 
@@ -71,26 +71,6 @@
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Background" Value="{DynamicResource Brush.Accent.Disabled}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Disabled}" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-
-    <!-- Кнопка без рамки для панели инструментов -->
-    <Style x:Key="Button.Subtle" TargetType="Button" BasedOn="{StaticResource Button.Base}">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Padding" Value="10,0" />
-        <Setter Property="MinWidth" Value="0" />
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Subtle.Hover}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Subtle.Pressed}" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
             </Trigger>
         </Style.Triggers>
     </Style>

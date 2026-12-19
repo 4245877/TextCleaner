@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ICSharpCode.AvalonEdit.Document;
@@ -8,6 +9,8 @@ using TextCleaner.Core.Analysis;
 using TextCleaner.Core.Models;
 using TextCleaner.Core.Pipeline;
 using TextCleaner.Core.Profiles;
+using TextCleaner.Infrastructure.Clipboard;
+using TextCleaner.Infrastructure.Settings;
 
 namespace TextCleaner.Desktop.ViewModels;
 
@@ -17,8 +20,10 @@ namespace TextCleaner.Desktop.ViewModels;
 /// <remarks>
 /// <para>
 /// Содержит состояние интерфейса (документы текстовых панелей, выбранный профиль), запуск анализа и обработки
-/// исходного текста. Алгоритмы находятся в ядре (<see cref="ITextAnalyzer"/>, <see cref="ITextProcessor"/>),
-/// модель представления только вызывает их и хранит результаты.
+/// исходного текста, команды буфера обмена. Алгоритмы находятся в ядре (<see cref="ITextAnalyzer"/>,
+/// <see cref="ITextProcessor"/>), доступ к буферу обмена и хранение настроек — в инфраструктуре
+/// (<see cref="IClipboardService"/>, <see cref="UserSettingsStore"/>); модель представления только вызывает их
+/// и хранит результаты.
 /// </para>
 /// <para>
 /// Анализ и обработка выполняются в фоновом потоке над неизменяемым снимком документа, поэтому интерфейс
@@ -32,34 +37,43 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly ITextAnalyzer _analyzer;
     private readonly ITextProcessor _processor;
+    private readonly IClipboardService _clipboard;
+    private readonly UserSettingsStore? _settingsStore;
 
     /// <summary>Номер версии исходного текста; увеличивается при каждом изменении.</summary>
     private int _sourceRevision;
 
-    /// <summary>Создаёт модель представления с анализатором и обработчиком по умолчанию (используется также дизайнером XAML).</summary>
+    /// <summary>Создаёт модель представления с сервисами по умолчанию (используется также дизайнером XAML).</summary>
     public MainWindowViewModel()
-        : this(new TextAnalyzer(), new TextProcessor())
-    {
-    }
-
-    /// <summary>Создаёт модель представления с обработчиком текста по умолчанию.</summary>
-    /// <param name="analyzer">Анализатор текста.</param>
-    public MainWindowViewModel(ITextAnalyzer analyzer)
-        : this(analyzer, new TextProcessor())
+        : this(new TextAnalyzer())
     {
     }
 
     /// <summary>Создаёт модель представления.</summary>
     /// <param name="analyzer">Анализатор текста.</param>
-    /// <param name="processor">Обработчик текста.</param>
-    public MainWindowViewModel(ITextAnalyzer analyzer, ITextProcessor processor)
+    /// <param name="processor">Обработчик текста; по умолчанию — <see cref="TextProcessor"/>.</param>
+    /// <param name="clipboard">Буфер обмена; по умолчанию — системный (<see cref="WindowsClipboardService"/>).</param>
+    /// <param name="settingsStore">
+    /// Хранилище настроек; если не задано, действуют значения по умолчанию и изменения не сохраняются.
+    /// </param>
+    public MainWindowViewModel(
+        ITextAnalyzer analyzer,
+        ITextProcessor? processor = null,
+        IClipboardService? clipboard = null,
+        UserSettingsStore? settingsStore = null)
     {
         ArgumentNullException.ThrowIfNull(analyzer);
-        ArgumentNullException.ThrowIfNull(processor);
 
         _analyzer = analyzer;
-        _processor = processor;
-        SelectedProfile = ProcessingProfileKind.Standard;
+        _processor = processor ?? new TextProcessor();
+        _clipboard = clipboard ?? new WindowsClipboardService();
+
+        // Хранилище подключается после восстановления значений, иначе они тут же записывались бы обратно.
+        // Профиль, который приложение не поддерживает, мог попасть в файл только извне.
+        var settings = settingsStore?.Load() ?? new UserSettings();
+        SelectedProfile = IsSupported(settings.Profile) ? settings.Profile : ProcessingProfileKind.Standard;
+        AutoProcessOnPaste = settings.AutoProcessOnPaste;
+        _settingsStore = settingsStore;
 
         // Поле результата только для чтения: история изменений не нужна и удерживала бы в памяти прежние результаты.
         ResultDocument.UndoStack.SizeLimit = 0;
@@ -67,6 +81,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SourceDocument.TextChanged += OnSourceTextChanged;
         ResultDocument.TextChanged += OnResultTextChanged;
     }
+
+    /// <summary>
+    /// Текст из буфера обмена нужно вставить в поле исходного текста. Вставку выполняет представление:
+    /// положение курсора и выделение известны только ему.
+    /// </summary>
+    public event EventHandler<string>? PasteRequested;
 
     /// <summary>
     /// Документ поля исходного текста.
@@ -89,6 +109,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial ProcessingProfileKind SelectedProfile { get; set; }
+
+    /// <summary>Обрабатывать текст выбранным профилем сразу после вставки.</summary>
+    [ObservableProperty]
+    public partial bool AutoProcessOnPaste { get; set; }
 
     /// <summary>Состояние анализа.</summary>
     [ObservableProperty]
@@ -125,11 +149,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Результат последней обработки текущего текста выбранным профилем или <see langword="null"/>.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FixCount), nameof(RemovedCount), nameof(ReplacedCount))]
+    [NotifyCanExecuteChangedFor(nameof(CopyCommand))]
     public partial ProcessingResult? ProcessingResult { get; private set; }
 
     /// <summary>Сообщение об ошибке последней обработки, если она завершилась ошибкой.</summary>
     [ObservableProperty]
     public partial string? ProcessingErrorMessage { get; private set; }
+
+    /// <summary>Итог последней вставки или копирования; сбрасывается при изменении текста или результата.</summary>
+    [ObservableProperty]
+    public partial ClipboardStatus ClipboardStatus { get; private set; }
 
     /// <summary>Анализ выполняется.</summary>
     public bool IsAnalysisRunning => AnalysisState == AnalysisState.Running;
@@ -256,7 +285,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// анализа показывается, как после команды «Анализировать»). Если текст или профиль изменится до завершения,
     /// обработка отменяется, а её результат не показывается.
     /// </summary>
-    [RelayCommand(IncludeCancelCommand = true, CanExecute = nameof(CanProcess))]
+    [RelayCommand(CanExecute = nameof(CanProcess))]
     private async Task ProcessAsync(CancellationToken cancellationToken)
     {
         var revision = _sourceRevision;
@@ -323,9 +352,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    /// <summary>Профили «Академический» и «Пользовательский» ещё не реализованы.</summary>
-    private bool CanProcess() =>
-        !IsSourceEmpty && !IsBusy && SelectedProfile is ProcessingProfileKind.Safe or ProcessingProfileKind.Standard;
+    private bool CanProcess() => !IsSourceEmpty && !IsBusy && IsSupported(SelectedProfile);
+
+    /// <summary>Профили «Академический» и «Пользовательский» не реализованы.</summary>
+    private static bool IsSupported(ProcessingProfileKind profile) =>
+        profile is ProcessingProfileKind.Safe or ProcessingProfileKind.Standard;
 
     /// <summary>Отменяет выполняющийся анализ или обработку (Esc).</summary>
     [RelayCommand(CanExecute = nameof(IsBusy))]
@@ -353,6 +384,70 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     private bool CanClear() => !IsSourceEmpty || !IsResultEmpty;
+
+    /// <summary>
+    /// Вставляет обычный текст из буфера обмена в поле исходного текста (см. <see cref="PasteRequested"/>)
+    /// и, если включено <see cref="AutoProcessOnPaste"/>, запускает обработку.
+    /// </summary>
+    [RelayCommand]
+    private void Paste()
+    {
+        string? text;
+        try
+        {
+            text = _clipboard.GetText();
+        }
+        catch (ExternalException)
+        {
+            ClipboardStatus = ClipboardStatus.PasteFailed;
+            return;
+        }
+
+        if (text is null)
+        {
+            ClipboardStatus = ClipboardStatus.NothingToPaste;
+            return;
+        }
+
+        ClipboardStatus = ClipboardStatus.None;
+        var revision = _sourceRevision;
+        PasteRequested?.Invoke(this, text);
+
+        // Вставка уже отменила прежнюю операцию. Отменённая команда могла ещё не завершиться, поэтому проверяется
+        // состояние, а не ProcessCommand.CanExecute: результат прежнего текста всё равно не будет показан.
+        if (AutoProcessOnPaste && revision != _sourceRevision && CanProcess())
+        {
+            ProcessCommand.Execute(null);
+        }
+    }
+
+    /// <summary>
+    /// Сообщает, что представление отказалось вставить текст: поле не может показать такую длинную строку без зависания.
+    /// </summary>
+    public void ReportLineTooLong() => ClipboardStatus = ClipboardStatus.LineTooLong;
+
+    /// <summary>Копирует весь обработанный текст в буфер обмена. Без результата обработки команда недоступна.</summary>
+    [RelayCommand(CanExecute = nameof(CanCopy))]
+    private void Copy()
+    {
+        if (ProcessingResult is not { } result)
+        {
+            return;
+        }
+
+        try
+        {
+            _clipboard.SetText(result.Text);
+            ClipboardStatus = ClipboardStatus.Copied;
+        }
+        catch (ExternalException)
+        {
+            ClipboardStatus = ClipboardStatus.CopyFailed;
+        }
+    }
+
+    /// <summary>Пустой результат не копируется: он только стёр бы содержимое буфера обмена.</summary>
+    private bool CanCopy() => ProcessingResult is { Text.Length: > 0 };
 
     /// <summary>
     /// Анализирует текущий текст в фоновом потоке и показывает результат. Возвращает <see langword="null"/>,
@@ -387,6 +482,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void OnSourceTextChanged(object? sender, EventArgs e)
     {
         _sourceRevision++;
+        ClipboardStatus = ClipboardStatus.None;
         if (AnalyzeCommand.IsRunning)
         {
             AnalyzeCommand.Cancel();
@@ -441,7 +537,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         ProcessCommand.NotifyCanExecuteChanged();
+        SaveSettings();
     }
+
+    partial void OnAutoProcessOnPasteChanged(bool value) => SaveSettings();
+
+    private void SaveSettings() => _settingsStore?.Save(
+        new UserSettings { Profile = SelectedProfile, AutoProcessOnPaste = AutoProcessOnPaste });
 
     partial void OnAnalysisStateChanged(AnalysisState value) => NotifyOperationCommandsChanged();
 
@@ -467,6 +569,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         ProcessingResult = null;
         ProcessingErrorMessage = null;
+        ClipboardStatus = ClipboardStatus.None;
         if (ResultDocument.TextLength > 0)
         {
             ResultDocument.Text = string.Empty;

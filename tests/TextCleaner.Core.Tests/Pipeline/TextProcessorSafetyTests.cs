@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using TextCleaner.Core.Analysis;
 using TextCleaner.Core.Models;
@@ -23,7 +23,17 @@ public sealed class TextProcessorSafetyTests
         "—", "`", "```", "~", "\r", "\n", "\r\n", "\u2028", "\u0085", "\u200D", "\u200C", "\u2060", "\u2066", "\uFE0F", "\u037E",
         "\u1FEF", "\uF900", "\U0001F1FA", "\U0001F3FD", "\U0001F44D", "\u1100", "\u1161", "\u0600", "\uD800", "\uDC00",
         "https://", "www.", "@", "example.com", "10.1000/", "ISBN ", "978", "ISBN 9780000000000", "user@example.com", "   ```",
-        "\u0958", "\u2ADC", "\u0387",
+        "\u0958", "\u2ADC", "\u0387", "\uFE58", "\uFE63", "\uFF0D",
+    ];
+
+    /// <summary>Буквы и слова двух алфавитов и символы рядом с ними, от которых зависит исправление похожих букв.</summary>
+    private static readonly string[] LetterFragments =
+    [
+        " ", " ", " ", " ", "\n", "\t", "c", "i", "i", "o", "p", "a", "y", "C", "I", "T", "A", "w", "n", "\u00EF", "\u00EB", "\u212A",
+        "и", "н", "в", "с", "а", "у", "і", "ї", "А", "Ш", "ы", "ё", "е\u0308", "\u0301", "\u0308", "\u0338", "\u00AD", "\u200B",
+        "\u00A0", "\u2060", "'", "’", "\u02BC", "-", "—", ".", ",", "\u037E", "(", "»", "=", "_", "#", "/", "<", ">", "1", "\uFE63", "\uFF0D",
+        "\u4E2D", "\u2ADC", "`", "@", "a@b.com", "www.", "\u0063истема", "пр\u006Fцес", "в\u0069д", "ц\u0069на", "ус\u0069",
+        "\u0050ном", "\u0061\u0070\u0070ка", "yci", "Н\u0061",
     ];
 
     [Theory]
@@ -110,10 +120,12 @@ public sealed class TextProcessorSafetyTests
     /// карта смещений монотонна, а повторная обработка ничего не меняет.
     /// </summary>
     [Theory]
-    [InlineData(ProcessingProfileKind.Safe)]
-    [InlineData(ProcessingProfileKind.Standard)]
-    public void RandomTexts_AreProcessedConsistentlyAndIdempotently(ProcessingProfileKind profile)
+    [InlineData(ProcessingProfileKind.Safe, false)]
+    [InlineData(ProcessingProfileKind.Standard, false)]
+    [InlineData(ProcessingProfileKind.Standard, true)]
+    public void RandomTexts_AreProcessedConsistentlyAndIdempotently(ProcessingProfileKind profile, bool fromLetters)
     {
+        var fragments = fromLetters ? LetterFragments : Fragments;
         var random = new Random(20261219);
         var failures = new List<string>();
         for (var iteration = 0; iteration < 3000 && failures.Count < 10; iteration++)
@@ -121,7 +133,7 @@ public sealed class TextProcessorSafetyTests
             var builder = new StringBuilder();
             for (var count = random.Next(1, 25); count > 0; count--)
             {
-                builder.Append(Fragments[random.Next(Fragments.Length)]);
+                builder.Append(fragments[random.Next(fragments.Length)]);
             }
 
             var source = builder.ToString();

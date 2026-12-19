@@ -2,8 +2,10 @@ using TextCleaner.Core.Rules.BidirectionalText;
 using TextCleaner.Core.Rules.CombiningMarks;
 using TextCleaner.Core.Rules.ControlCharacters;
 using TextCleaner.Core.Rules.Encoding;
+using TextCleaner.Core.Rules.Homoglyphs;
 using TextCleaner.Core.Rules.InvisibleCharacters;
 using TextCleaner.Core.Rules.LineBreaks;
+using TextCleaner.Core.Rules.Typography;
 using TextCleaner.Core.Rules.UnicodeNormalization;
 using TextCleaner.Core.Rules.Whitespace;
 
@@ -49,5 +51,7 @@ public static class AnalysisRuleCatalog
         new LineBreakDetector(),
         new NormalizationDetector(),
         new CombiningMarkDetector(),
+        new HomoglyphDetector(),
+        new DashDetector(),
     ];
 }

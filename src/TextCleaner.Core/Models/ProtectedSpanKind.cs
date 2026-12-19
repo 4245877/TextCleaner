@@ -1,7 +1,7 @@
 namespace TextCleaner.Core.Models;
 
 /// <summary>
-/// Тип защищённого фрагмента — содержимого, которое на следующих этапах нельзя изменять без особой осторожности.
+/// Тип защищённого фрагмента — содержимого, которое обработка не изменяет (см. docs/UNICODE-RULES.md).
 /// </summary>
 public enum ProtectedSpanKind
 {

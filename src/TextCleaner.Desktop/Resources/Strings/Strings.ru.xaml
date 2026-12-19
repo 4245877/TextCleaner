@@ -21,23 +21,23 @@
 
     <!-- Панель инструментов -->
     <sys:String x:Key="Toolbar.Profile">Профиль</sys:String>
-    <sys:String x:Key="Toolbar.Profile.ToolTip">Профиль обработки текста. На текущем этапе выбор профиля не влияет на результат.</sys:String>
-    <sys:String x:Key="Toolbar.Settings">Настройки</sys:String>
-    <sys:String x:Key="Toolbar.Settings.ToolTip">Настройки приложения. Будут доступны в следующих версиях.</sys:String>
+    <sys:String x:Key="Toolbar.Profile.ToolTip">Профиль обработки текста. Безопасный: только однозначные исправления — нормализация NFC, метка порядка байтов в начале, пробелы нулевой ширины рядом с обычными пробелами. Стандартный: также мягкие переносы, нестандартные и повторяющиеся пробелы, пробелы в конце строк, латинские буквы вместо кириллических внутри слов (только в однозначных случаях), редкие формы тире и дефисов. На анализ профиль не влияет.</sys:String>
 
     <!-- Профили обработки -->
     <sys:String x:Key="Profile.Safe">Безопасный</sys:String>
     <sys:String x:Key="Profile.Standard">Стандартный</sys:String>
-    <sys:String x:Key="Profile.Academic">Академический</sys:String>
-    <sys:String x:Key="Profile.Custom">Пользовательский</sys:String>
 
     <!-- Панель исходного текста -->
     <sys:String x:Key="Source.Header">Исходный текст</sys:String>
     <sys:String x:Key="Source.Placeholder">Вставьте текст (Ctrl+V) или начните ввод</sys:String>
+    <sys:String x:Key="Source.LongLine.WrapDisabled">В тексте есть очень длинная строка или строка с сотнями табуляций, поэтому перенос по ширине и рамки управляющих символов отключены: с ними окно зависало бы. Строку можно прокрутить по горизонтали. На анализ и обработку это не влияет.</sys:String>
+    <sys:String x:Key="Source.LongLine.NotPasted">Текст не вставлен: получилась бы строка длиннее 500 000 символов, а такую строку окно не может показать без зависания. Разбейте её на абзацы и вставьте текст снова.</sys:String>
 
     <!-- Панель обработанного текста -->
     <sys:String x:Key="Result.Header">Обработанный текст</sys:String>
     <sys:String x:Key="Result.Placeholder">Здесь появится обработанный текст</sys:String>
+    <sys:String x:Key="Result.Stats.Characters.ToolTip">Число символов обработанного текста в том виде, в котором их видит читатель (графем). Значение появляется после обработки.</sys:String>
+    <sys:String x:Key="Result.Stats.Words.ToolTip">Число слов обработанного текста по правилам подсчёта TextCleaner. Значение появляется после обработки.</sys:String>
 
     <!-- Разделитель панелей (имя для экранного диктора) -->
     <sys:String x:Key="Panels.Splitter">Изменить ширину текстовых панелей</sys:String>
@@ -50,17 +50,22 @@
 
     <!-- Действия -->
     <sys:String x:Key="Actions.AutoProcessOnPaste">Автоматическая обработка при вставке</sys:String>
-    <sys:String x:Key="Actions.AutoProcessOnPaste.ToolTip">Обрабатывать текст сразу после вставки. Будет доступно в следующих версиях.</sys:String>
+    <sys:String x:Key="Actions.AutoProcessOnPaste.ToolTip">Обрабатывать текст выбранным профилем сразу после вставки — кнопкой «Вставить» или Ctrl+V. Исходный текст и буфер обмена при этом не изменяются.</sys:String>
     <sys:String x:Key="Actions.Paste">Вставить</sys:String>
-    <sys:String x:Key="Actions.Paste.ToolTip">Вставить текст из буфера обмена в поле исходного текста. Будет доступно в следующих версиях.</sys:String>
+    <sys:String x:Key="Actions.Paste.ToolTip">Вставить текст из буфера обмена в поле исходного текста: в позицию курсора или вместо выделенного фрагмента</sys:String>
     <sys:String x:Key="Actions.Analyze">Анализировать</sys:String>
-    <sys:String x:Key="Actions.Analyze.ToolTip">Проверить исходный текст: невидимые и управляющие символы, нестандартные пробелы, переносы строк, нормализацию Unicode (F5). Текст не изменяется.</sys:String>
+    <sys:String x:Key="Actions.Analyze.ToolTip">Проверить исходный текст: невидимые и управляющие символы, нестандартные пробелы, смешение латиницы и кириллицы в словах, тире и дефисы, переносы строк, нормализацию Unicode (F5). Текст не изменяется.</sys:String>
     <sys:String x:Key="Actions.Process">Обработать</sys:String>
-    <sys:String x:Key="Actions.Process.ToolTip">Обработать исходный текст с выбранным профилем. Будет доступно в следующих версиях.</sys:String>
+    <sys:String x:Key="Actions.Process.ToolTip">Очистить исходный текст по правилам выбранного профиля и показать результат в поле обработанного текста. Ссылки, адреса почты, DOI, ISBN и код не изменяются; исходный текст остаётся прежним.</sys:String>
     <sys:String x:Key="Actions.Clear">Очистить поля</sys:String>
     <sys:String x:Key="Actions.Clear.ToolTip">Очистить поля исходного и обработанного текста</sys:String>
     <sys:String x:Key="Actions.Copy">Копировать</sys:String>
-    <sys:String x:Key="Actions.Copy.ToolTip">Скопировать обработанный текст в буфер обмена. Будет доступно в следующих версиях.</sys:String>
+    <sys:String x:Key="Actions.Copy.ToolTip">Скопировать весь обработанный текст в буфер обмена. Доступно после обработки.</sys:String>
+
+    <!-- Итог «Вставить» и «Копировать»; строки короткие: показываются рядом со статистикой текстовой панели -->
+    <sys:String x:Key="Clipboard.Status.NothingToPaste">В буфере обмена нет текста</sys:String>
+    <sys:String x:Key="Clipboard.Status.Copied">Скопировано</sys:String>
+    <sys:String x:Key="Clipboard.Status.Unavailable">Буфер обмена занят, повторите</sys:String>
 
     <!-- Панель изменений -->
     <sys:String x:Key="Changes.Header">Анализ и изменения</sys:String>
@@ -69,10 +74,13 @@
     <sys:String x:Key="Changes.Removed">Удалено символов:</sys:String>
     <sys:String x:Key="Changes.Replaced">Заменено символов:</sys:String>
     <sys:String x:Key="Changes.Warnings">Предупреждений:</sys:String>
+    <sys:String x:Key="Changes.Fixes.ToolTip">Число исправлений, внесённых при обработке. Значение появляется после обработки.</sys:String>
+    <sys:String x:Key="Changes.Removed.ToolTip">Число удалённых символов (кодовых точек Unicode) при обработке</sys:String>
+    <sys:String x:Key="Changes.Replaced.ToolTip">Число заменённых символов (кодовых точек Unicode) при обработке: нестандартные пробелы, заменённые обычными, латинские буквы, заменённые кириллическими, редкие формы тире и дефисов, символы, приведённые к форме NFC</sys:String>
 
     <!-- Анализ текста: состояние -->
     <sys:String x:Key="Analysis.Status.NotStarted">Нажмите «Анализировать» (F5), чтобы проверить исходный текст</sys:String>
-    <sys:String x:Key="Analysis.Status.NotStarted.Details">Анализ находит невидимые и управляющие символы, нестандартные пробелы, смешанные переносы строк, некорректный UTF-16 и текст не в форме NFC. Исходный текст при этом не изменяется; исправление появится на следующих этапах.</sys:String>
+    <sys:String x:Key="Analysis.Status.NotStarted.Details">Анализ находит невидимые и управляющие символы, нестандартные пробелы, латинские буквы в кириллических словах, нестандартные тире и дефисы, смешанные переносы строк, некорректный UTF-16 и текст не в форме NFC. Исходный текст при этом не изменяется. Чтобы получить очищенный текст, нажмите «Обработать».</sys:String>
     <sys:String x:Key="Analysis.Status.Running">Выполняется анализ…</sys:String>
     <sys:String x:Key="Analysis.Status.Completed">Анализ выполнен. Выберите замечание — оно выделится в тексте.</sys:String>
     <sys:String x:Key="Analysis.Status.CompletedNoIssues">Анализ выполнен: замечаний нет.</sys:String>
@@ -80,7 +88,15 @@
     <sys:String x:Key="Analysis.Status.Outdated">Исходный текст изменён, результаты анализа сброшены. Нажмите «Анализировать», чтобы проверить текст заново.</sys:String>
     <sys:String x:Key="Analysis.Status.Failed">Не удалось выполнить анализ:</sys:String>
     <sys:String x:Key="Analysis.Cancel">Отменить</sys:String>
-    <sys:String x:Key="Analysis.Cancel.ToolTip">Остановить анализ (Esc)</sys:String>
+    <sys:String x:Key="Analysis.Cancel.ToolTip">Остановить анализ или обработку (Esc)</sys:String>
+
+    <!-- Обработка текста: состояние -->
+    <sys:String x:Key="Processing.Status.Running">Выполняется обработка…</sys:String>
+    <sys:String x:Key="Processing.Status.Completed">Обработка выполнена, результат — в поле обработанного текста.</sys:String>
+    <sys:String x:Key="Processing.Status.CompletedNoChanges">Обработка выполнена: исправлять нечего, текст не изменён.</sys:String>
+    <sys:String x:Key="Processing.Status.Canceled">Обработка отменена.</sys:String>
+    <sys:String x:Key="Processing.Status.Outdated">Исходный текст или профиль изменён, результат обработки сброшен. Нажмите «Обработать», чтобы получить новый.</sys:String>
+    <sys:String x:Key="Processing.Status.Failed">Не удалось выполнить обработку:</sys:String>
 
     <!-- Анализ текста: статистика -->
     <sys:String x:Key="Analysis.Stats.Utf16">UTF-16:</sys:String>
@@ -151,6 +167,8 @@
     <sys:String x:Key="IssueCategory.LineBreaks">Переносы строк</sys:String>
     <sys:String x:Key="IssueCategory.Normalization">Нормализация</sys:String>
     <sys:String x:Key="IssueCategory.CombiningMarks">Комбинируемые знаки</sys:String>
+    <sys:String x:Key="IssueCategory.MixedScripts">Смешение алфавитов</sys:String>
+    <sys:String x:Key="IssueCategory.Typography">Типографика</sys:String>
 
     <!-- Типы защищённых фрагментов -->
     <sys:String x:Key="ProtectedSpanKind.CodeBlock">Блок кода</sys:String>

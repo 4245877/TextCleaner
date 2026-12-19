@@ -41,10 +41,6 @@
     <SolidColorBrush x:Key="Brush.Control.Border.Hover" Color="#B4BBC4" />
     <SolidColorBrush x:Key="Brush.Control.Border.Disabled" Color="#E4E7EB" />
 
-    <!-- Кнопки без рамки на фоне окна -->
-    <SolidColorBrush x:Key="Brush.Subtle.Hover" Color="#E8EAED" />
-    <SolidColorBrush x:Key="Brush.Subtle.Pressed" Color="#DFE2E6" />
-
     <!-- Индикатор фокуса клавиатуры -->
     <SolidColorBrush x:Key="Brush.Focus" Color="#0F6CBD" />
 
