@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Модульные тесты ядра (xUnit v3, Microsoft.Testing.Platform).
+    На этапе 1 проверяют независимость ядра от платформы и пользовательского интерфейса;
+    со следующих этапов — алгоритмы анализа и нормализации текста.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TextCleaner.Core\TextCleaner.Core.csproj" />
+  </ItemGroup>
+
+</Project>

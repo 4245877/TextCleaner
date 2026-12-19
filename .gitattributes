@@ -1,0 +1,14 @@
+# Нормализация переводов строк: в репозитории хранится LF,
+# в рабочей копии — в соответствии с настройками Git (core.autocrlf).
+* text=auto
+
+*.cs      text diff=csharp
+*.xaml    text
+*.csproj  text
+*.props   text
+*.slnx    text
+*.json    text
+*.md      text
+
+*.png     binary
+*.ico     binary

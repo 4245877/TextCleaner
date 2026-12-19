@@ -1,0 +1,72 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        Светлая тема (используется по умолчанию).
+
+        Словарь содержит только кисти с семантическими ключами (назначение, а не цвет).
+        Стили и представления обращаются к ним через DynamicResource, поэтому тёмная тема —
+        это словарь Themes/Dark.xaml с тем же набором ключей, которым можно заменить
+        этот словарь в Application.Resources во время работы приложения.
+    -->
+
+    <!-- Поверхности -->
+    <SolidColorBrush x:Key="Brush.Window.Background" Color="#F3F4F6" />
+    <SolidColorBrush x:Key="Brush.Surface" Color="#FFFFFF" />
+
+    <!-- Границы и разделители -->
+    <SolidColorBrush x:Key="Brush.Border" Color="#DDE1E6" />
+    <SolidColorBrush x:Key="Brush.Divider" Color="#EBEDF0" />
+
+    <!-- Текст -->
+    <SolidColorBrush x:Key="Brush.Text.Primary" Color="#1F2328" />
+    <SolidColorBrush x:Key="Brush.Text.Secondary" Color="#5C6670" />
+    <SolidColorBrush x:Key="Brush.Text.Placeholder" Color="#7D8590" />
+    <SolidColorBrush x:Key="Brush.Text.Disabled" Color="#A9B0B8" />
+    <SolidColorBrush x:Key="Brush.Text.OnAccent" Color="#FFFFFF" />
+
+    <!-- Акцентный цвет (синий) -->
+    <SolidColorBrush x:Key="Brush.Accent" Color="#0F6CBD" />
+    <SolidColorBrush x:Key="Brush.Accent.Hover" Color="#115EA3" />
+    <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="#0F548C" />
+    <SolidColorBrush x:Key="Brush.Accent.Disabled" Color="#A9C9E8" />
+    <SolidColorBrush x:Key="Brush.Accent.Subtle" Color="#EBF3FC" />
+
+    <!-- Элементы управления -->
+    <SolidColorBrush x:Key="Brush.Control.Background" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Control.Background.Hover" Color="#F5F6F8" />
+    <SolidColorBrush x:Key="Brush.Control.Background.Pressed" Color="#EDEFF2" />
+    <SolidColorBrush x:Key="Brush.Control.Background.Disabled" Color="#F7F8F9" />
+    <SolidColorBrush x:Key="Brush.Control.Border" Color="#CED3D9" />
+    <SolidColorBrush x:Key="Brush.Control.Border.Hover" Color="#B4BBC4" />
+    <SolidColorBrush x:Key="Brush.Control.Border.Disabled" Color="#E4E7EB" />
+
+    <!-- Кнопки без рамки на фоне окна -->
+    <SolidColorBrush x:Key="Brush.Subtle.Hover" Color="#E8EAED" />
+    <SolidColorBrush x:Key="Brush.Subtle.Pressed" Color="#DFE2E6" />
+
+    <!-- Индикатор фокуса клавиатуры -->
+    <SolidColorBrush x:Key="Brush.Focus" Color="#0F6CBD" />
+
+    <!-- Текстовые редакторы -->
+    <SolidColorBrush x:Key="Brush.Editor.Selection" Color="#400F6CBD" />
+
+    <!-- Полосы прокрутки и разделитель панелей -->
+    <SolidColorBrush x:Key="Brush.ScrollBar.Thumb" Color="#C4C9D0" />
+    <SolidColorBrush x:Key="Brush.ScrollBar.Thumb.Hover" Color="#9EA6B0" />
+    <SolidColorBrush x:Key="Brush.Splitter.Grip" Color="#C4C9D0" />
+
+    <!-- Уровни важности замечаний анализа -->
+    <SolidColorBrush x:Key="Brush.Severity.Information" Color="#0F6CBD" />
+    <SolidColorBrush x:Key="Brush.Severity.Warning" Color="#D18A00" />
+    <SolidColorBrush x:Key="Brush.Severity.Critical" Color="#C42B1C" />
+
+    <!-- Списки: выделенная строка и строка под указателем -->
+    <SolidColorBrush x:Key="Brush.List.Selected" Color="#E1EDF9" />
+    <SolidColorBrush x:Key="Brush.List.Hover" Color="#F5F6F8" />
+
+    <!-- Всплывающие элементы: списки, подсказки, контекстные меню -->
+    <SolidColorBrush x:Key="Brush.Popup.Background" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Popup.Border" Color="#D3D8DE" />
+
+</ResourceDictionary>

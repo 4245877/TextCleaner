@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Интеграционные тесты (xUnit v3, Microsoft.Testing.Platform).
+    Проверяют архитектурные правила уровня решения (зависимости между проектами), согласованность позиций ядра
+    с моделью документа AvalonEdit и работу модели представления главного окна с настоящим анализатором ядра.
+    Со следующих этапов — сквозные сценарии конвейера обработки: эталонные тексты, сохранность защищённых
+    фрагментов, идемпотентность повторной обработки.
+  -->
+
+  <PropertyGroup>
+    <!-- WPF нужен для модели представления и редактора AvalonEdit приложения TextCleaner.Desktop -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Через приложение подключаются также TextCleaner.Core, TextCleaner.Infrastructure и AvalonEdit -->
+    <ProjectReference Include="..\..\src\TextCleaner.Desktop\TextCleaner.Desktop.csproj" />
+  </ItemGroup>
+
+</Project>

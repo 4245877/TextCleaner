@@ -1,0 +1,22 @@
+<Project>
+
+  <!--
+    Центральное управление версиями NuGet-пакетов (Central Package Management).
+    В файлах проектов указывается только <PackageReference Include="..." /> без версии.
+    Новый пакет добавляется только после обоснования в docs/ARCHITECTURE.md (раздел «Сторонние зависимости»).
+  -->
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup Label="Приложение (TextCleaner.Desktop)">
+    <PackageVersion Include="AvalonEdit" Version="6.3.1.120" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Тестирование">
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,84 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:avalonEdit="http://icsharpcode.net/sharpdevelop/avalonedit">
+
+    <!--
+        Текстовые поля на основе AvalonEdit (ICSharpCode.AvalonEdit).
+        Выбор обоснован в docs/ARCHITECTURE.md: виртуализация отрисовки для больших текстов
+        и механизмы подсветки отдельных символов и фрагментов без изменения самого текста.
+    -->
+
+    <Style TargetType="avalonEdit:TextEditor">
+        <Setter Property="FontFamily" Value="{StaticResource Font.Editor}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSize.Editor}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="14,4,4,10" />
+        <Setter Property="WordWrap" Value="True" />
+        <Setter Property="ShowLineNumbers" Value="False" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        <!-- Место под полосу прокрутки зарезервировано: текст не переформатируется при её появлении. -->
+        <Setter Property="VerticalScrollBarVisibility" Value="Visible" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    </Style>
+
+    <Style TargetType="avalonEdit:TextArea">
+        <Setter Property="SelectionBrush" Value="{DynamicResource Brush.Editor.Selection}" />
+        <!-- Цвет выделенного текста не меняется: выделение полупрозрачное. -->
+        <Setter Property="SelectionForeground" Value="{x:Null}" />
+        <Setter Property="SelectionBorder" Value="{x:Null}" />
+        <Setter Property="SelectionCornerRadius" Value="2" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    </Style>
+
+    <!--
+        Параметры редакторов. x:Shared="False": каждый редактор получает собственный экземпляр,
+        чтобы в дальнейшем параметры полей можно было менять независимо.
+        Гиперссылки отключены: текст отображается как есть, без интерактивных элементов.
+    -->
+    <avalonEdit:TextEditorOptions x:Key="Editor.Options"
+                                  x:Shared="False"
+                                  EnableHyperlinks="False"
+                                  EnableEmailHyperlinks="False"
+                                  CutCopyWholeLine="False"
+                                  AllowScrollBelowDocument="False" />
+
+    <!--
+        Контекстные меню. Команды адресуются области текста редактора, для которого открыто меню
+        (PlacementTarget), — независимо от того, какой элемент окна находится в фокусе.
+    -->
+    <ContextMenu x:Key="Editor.ContextMenu.Editable" x:Shared="False">
+        <MenuItem Header="{DynamicResource ContextMenu.Undo}"
+                  Command="ApplicationCommands.Undo"
+                  CommandTarget="{Binding PlacementTarget.TextArea, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="{DynamicResource ContextMenu.Redo}"
+                  Command="ApplicationCommands.Redo"
+                  CommandTarget="{Binding PlacementTarget.TextArea, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <Separator />
+        <MenuItem Header="{DynamicResource ContextMenu.Cut}"
+                  Command="ApplicationCommands.Cut"
+                  CommandTarget="{Binding PlacementTarget.TextArea, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="{DynamicResource ContextMenu.Copy}"
+                  Command="ApplicationCommands.Copy"
+                  CommandTarget="{Binding PlacementTarget.TextArea, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="{DynamicResource ContextMenu.Paste}"
+                  Command="ApplicationCommands.Paste"
+                  CommandTarget="{Binding PlacementTarget.TextArea, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <Separator />
+        <MenuItem Header="{DynamicResource ContextMenu.SelectAll}"
+                  Command="ApplicationCommands.SelectAll"
+                  CommandTarget="{Binding PlacementTarget.TextArea, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+    </ContextMenu>
+
+    <ContextMenu x:Key="Editor.ContextMenu.ReadOnly" x:Shared="False">
+        <MenuItem Header="{DynamicResource ContextMenu.Copy}"
+                  Command="ApplicationCommands.Copy"
+                  CommandTarget="{Binding PlacementTarget.TextArea, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <Separator />
+        <MenuItem Header="{DynamicResource ContextMenu.SelectAll}"
+                  Command="ApplicationCommands.SelectAll"
+                  CommandTarget="{Binding PlacementTarget.TextArea, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+    </ContextMenu>
+
+</ResourceDictionary>

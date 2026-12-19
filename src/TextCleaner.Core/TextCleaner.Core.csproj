@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Ядро обработки текста: модели, правила, конвейер обработки, профили.
+    Не зависит от WPF, Windows API и сторонних пакетов, поэтому может использоваться
+    в настольном и консольном приложении, веб-сервисе или как отдельная библиотека.
+    Соблюдение этих ограничений проверяется тестами (см. docs/ARCHITECTURE.md).
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Справочные данные Unicode (подмножество UCD 16.0.0), встроенные в сборку: во время работы
+      ничего не загружается из сети. Файл создаётся программой tools/UnicodeDataGenerator.cs,
+      источник и лицензия указаны в заголовке файла и в docs/UNICODE-RULES.md.
+    -->
+    <EmbeddedResource Include="Unicode\Data\UnicodeReferenceData.txt"
+                      LogicalName="TextCleaner.Core.Unicode.Data.UnicodeReferenceData.txt" />
+    <None Remove="Unicode\Data\UnicodeReferenceData.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TextCleaner.Core.Tests" />
+  </ItemGroup>
+
+</Project>

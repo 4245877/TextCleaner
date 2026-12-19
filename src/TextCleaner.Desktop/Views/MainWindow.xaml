@@ -1,0 +1,627 @@
+<Window x:Class="TextCleaner.Desktop.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:avalonEdit="http://icsharpcode.net/sharpdevelop/avalonedit"
+        xmlns:converters="clr-namespace:TextCleaner.Desktop.Converters"
+        xmlns:models="clr-namespace:TextCleaner.Core.Models;assembly=TextCleaner.Core"
+        xmlns:profiles="clr-namespace:TextCleaner.Core.Profiles;assembly=TextCleaner.Core"
+        xmlns:viewModels="clr-namespace:TextCleaner.Desktop.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel, IsDesignTimeCreatable=True}"
+        Title="{DynamicResource App.Title}"
+        Width="1100"
+        Height="750"
+        MinWidth="900"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Brush.Window.Background}"
+        Foreground="{DynamicResource Brush.Text.Primary}"
+        FontFamily="{StaticResource Font.UI}"
+        FontSize="{StaticResource FontSize.Body}"
+        Language="ru-RU"
+        UseLayoutRounding="True">
+    <!-- Language совпадает с языком словаря строк (Strings.ru.xaml): по нему форматируются числа в привязках
+         (разделитель групп разрядов и т. п.). Без него WPF форматирует числа по правилам en-US. -->
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <converters:EnumToResourceConverter x:Key="EnumToResourceConverter" />
+        <converters:IssueToolTipConverter x:Key="IssueToolTipConverter" />
+        <!-- Минимальная высота панели: заголовок, сводка и не меньше двух строк списка замечаний -->
+        <converters:ExpandedRowHeightConverter x:Key="ExpandedRowHeightConverter" ExpandedMinHeight="250" />
+
+        <!-- Метка уровня важности в строке списка замечаний -->
+        <Style x:Key="Shape.IssueSeverityMarker" TargetType="Ellipse" BasedOn="{StaticResource Shape.SeverityMarker}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Severity}" Value="{x:Static models:IssueSeverity.Warning}">
+                    <Setter Property="Fill" Value="{DynamicResource Brush.Severity.Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Severity}" Value="{x:Static models:IssueSeverity.Critical}">
+                    <Setter Property="Fill" Value="{DynamicResource Brush.Severity.Critical}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Текст ячейки списка замечаний: одна строка, не поместившееся обрезается многоточием -->
+        <Style x:Key="Text.Cell" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="Text.Cell.Code" TargetType="TextBlock" BasedOn="{StaticResource Text.Cell}">
+            <Setter Property="FontFamily" Value="{StaticResource Font.Code}" />
+        </Style>
+
+        <!-- Показатель в сводке анализа -->
+        <Style x:Key="Text.AnalysisMetric" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+            <Setter Property="Margin" Value="0,0,20,4" />
+        </Style>
+    </Window.Resources>
+
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding AnalyzeCommand}" />
+        <KeyBinding Key="Escape" Command="{Binding AnalyzeCancelCommand}" />
+    </Window.InputBindings>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="150" />
+            <RowDefinition Height="Auto" />
+            <!-- Панель со списком замечаний делит высоту с текстовыми полями; свёрнутая или без списка — по содержимому -->
+            <RowDefinition>
+                <RowDefinition.Height>
+                    <MultiBinding Converter="{StaticResource ExpandedRowHeightConverter}">
+                        <Binding ElementName="ChangesExpander" Path="IsExpanded" />
+                        <Binding Path="HasIssues" />
+                    </MultiBinding>
+                </RowDefinition.Height>
+                <RowDefinition.MinHeight>
+                    <MultiBinding Converter="{StaticResource ExpandedRowHeightConverter}">
+                        <Binding ElementName="ChangesExpander" Path="IsExpanded" />
+                        <Binding Path="HasIssues" />
+                    </MultiBinding>
+                </RowDefinition.MinHeight>
+            </RowDefinition>
+        </Grid.RowDefinitions>
+
+        <!-- ===== Панель инструментов: профиль обработки и настройки ===== -->
+        <DockPanel Grid.Row="0" LastChildFill="False">
+            <TextBlock x:Name="ProfileLabel"
+                       DockPanel.Dock="Left"
+                       Margin="0,0,10,0"
+                       Style="{StaticResource Text.Label}"
+                       Text="{DynamicResource Toolbar.Profile}" />
+
+            <!-- Элементы перечислены здесь, а не получены из модели: так подписи локализуются
+                 через ресурсы, а список доступен экранным дикторам и поиску по первой букве. -->
+            <ComboBox DockPanel.Dock="Left"
+                      Width="210"
+                      SelectedValuePath="Tag"
+                      SelectedValue="{Binding SelectedProfile}"
+                      ToolTip="{DynamicResource Toolbar.Profile.ToolTip}"
+                      AutomationProperties.AutomationId="ProfileSelector"
+                      AutomationProperties.LabeledBy="{Binding ElementName=ProfileLabel}">
+                <ComboBoxItem Content="{DynamicResource Profile.Safe}" Tag="{x:Static profiles:ProcessingProfileKind.Safe}" />
+                <ComboBoxItem Content="{DynamicResource Profile.Standard}" Tag="{x:Static profiles:ProcessingProfileKind.Standard}" />
+                <ComboBoxItem Content="{DynamicResource Profile.Academic}" Tag="{x:Static profiles:ProcessingProfileKind.Academic}" />
+                <ComboBoxItem Content="{DynamicResource Profile.Custom}" Tag="{x:Static profiles:ProcessingProfileKind.Custom}" />
+            </ComboBox>
+
+            <Button DockPanel.Dock="Right"
+                    Style="{StaticResource Button.Subtle}"
+                    IsEnabled="False"
+                    ToolTip="{DynamicResource Toolbar.Settings.ToolTip}"
+                    AutomationProperties.AutomationId="SettingsButton"
+                    AutomationProperties.Name="{DynamicResource Toolbar.Settings}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Margin="0,0,8,0" Style="{StaticResource Text.Icon}" Text="{StaticResource Icon.Settings}" />
+                    <TextBlock Text="{DynamicResource Toolbar.Settings}" />
+                </StackPanel>
+            </Button>
+        </DockPanel>
+
+        <!-- ===== Текстовые панели; ширину можно менять разделителем ===== -->
+        <Grid Grid.Row="1" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="280" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" MinWidth="280" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Исходный текст -->
+            <Border Grid.Column="0" Style="{StaticResource Card.Editor}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0"
+                               Margin="14,12,14,6"
+                               Style="{StaticResource Text.PanelHeader}"
+                               Text="{DynamicResource Source.Header}" />
+
+                    <Grid Grid.Row="1">
+                        <avalonEdit:TextEditor x:Name="SourceEditor"
+                                               Document="{Binding SourceDocument}"
+                                               Options="{StaticResource Editor.Options}"
+                                               ContextMenu="{StaticResource Editor.ContextMenu.Editable}"
+                                               AutomationProperties.AutomationId="SourceEditor"
+                                               AutomationProperties.Name="{DynamicResource Source.Header}" />
+                        <TextBlock Margin="14,4,20,0"
+                                   Style="{StaticResource Text.Placeholder}"
+                                   Text="{DynamicResource Source.Placeholder}"
+                                   Visibility="{Binding IsSourceEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </Grid>
+
+                    <!-- Значения появляются после анализа и сбрасываются при изменении текста -->
+                    <Border Grid.Row="2" Style="{StaticResource Card.Footer}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Text.Caption}"
+                                       ToolTip="{DynamicResource Stats.Characters.ToolTip}"
+                                       AutomationProperties.AutomationId="SourceCharacterCount">
+                                <Run Text="{DynamicResource Stats.Characters}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding Statistics.GraphemeCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
+                            </TextBlock>
+                            <TextBlock Margin="20,0,0,0"
+                                       Style="{StaticResource Text.Caption}"
+                                       ToolTip="{DynamicResource Stats.Words.ToolTip}"
+                                       AutomationProperties.AutomationId="SourceWordCount">
+                                <Run Text="{DynamicResource Stats.Words}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding Statistics.WordCount, Mode=OneWay, StringFormat=N0, FallbackValue={StaticResource Common.NoValue}, TargetNullValue={StaticResource Common.NoValue}}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1"
+                          Style="{StaticResource Splitter.Vertical}"
+                          AutomationProperties.AutomationId="PanelSplitter"
+                          AutomationProperties.Name="{DynamicResource Panels.Splitter}" />
+
+            <!-- Обработанный текст (только для чтения) -->
+            <Border Grid.Column="2" Style="{StaticResource Card.Editor}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0"
+                               Margin="14,12,14,6"
+                               Style="{StaticResource Text.PanelHeader}"
+                               Text="{DynamicResource Result.Header}" />
+
+                    <Grid Grid.Row="1">
+                        <avalonEdit:TextEditor Document="{Binding ResultDocument}"
+                                               IsReadOnly="True"
+                                               Options="{StaticResource Editor.Options}"
+                                               ContextMenu="{StaticResource Editor.ContextMenu.ReadOnly}"
+                                               AutomationProperties.AutomationId="ResultEditor"
+                                               AutomationProperties.Name="{DynamicResource Result.Header}" />
+                        <TextBlock Margin="14,4,20,0"
+                                   Style="{StaticResource Text.Placeholder}"
+                                   Text="{DynamicResource Result.Placeholder}"
+                                   Visibility="{Binding IsResultEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </Grid>
+
+                    <Border Grid.Row="2" Style="{StaticResource Card.Footer}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Text.Caption}">
+                                <Run Text="{DynamicResource Stats.Characters}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                            </TextBlock>
+                            <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}">
+                                <Run Text="{DynamicResource Stats.Words}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== Действия. Нереализованные функции показаны, но отключены ===== -->
+        <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">
+            <CheckBox DockPanel.Dock="Left"
+                      VerticalAlignment="Center"
+                      IsEnabled="False"
+                      Content="{DynamicResource Actions.AutoProcessOnPaste}"
+                      ToolTip="{DynamicResource Actions.AutoProcessOnPaste.ToolTip}"
+                      AutomationProperties.AutomationId="AutoProcessOnPasteCheckBox" />
+
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button IsEnabled="False"
+                        Content="{DynamicResource Actions.Paste}"
+                        ToolTip="{DynamicResource Actions.Paste.ToolTip}"
+                        AutomationProperties.AutomationId="PasteButton" />
+                <Button Margin="8,0,0,0"
+                        Command="{Binding AnalyzeCommand}"
+                        Content="{DynamicResource Actions.Analyze}"
+                        ToolTip="{DynamicResource Actions.Analyze.ToolTip}"
+                        ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.AutomationId="AnalyzeButton" />
+                <Button Margin="8,0,0,0"
+                        Style="{StaticResource Button.Accent}"
+                        IsEnabled="False"
+                        Content="{DynamicResource Actions.Process}"
+                        ToolTip="{DynamicResource Actions.Process.ToolTip}"
+                        AutomationProperties.AutomationId="ProcessButton" />
+                <Button Margin="8,0,0,0"
+                        Command="{Binding ClearCommand}"
+                        Content="{DynamicResource Actions.Clear}"
+                        ToolTip="{DynamicResource Actions.Clear.ToolTip}"
+                        AutomationProperties.AutomationId="ClearButton" />
+                <Button Margin="8,0,0,0"
+                        IsEnabled="False"
+                        Content="{DynamicResource Actions.Copy}"
+                        ToolTip="{DynamicResource Actions.Copy.ToolTip}"
+                        AutomationProperties.AutomationId="CopyButton" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ===== Анализ и изменения: сводка, статистика и перечень замечаний ===== -->
+        <Border Grid.Row="3" Margin="0,12,0,0" Style="{StaticResource Card}">
+            <Expander x:Name="ChangesExpander"
+                      Style="{StaticResource Expander.Panel}"
+                      IsExpanded="True"
+                      AutomationProperties.AutomationId="ChangesPanel"
+                      AutomationProperties.Name="{DynamicResource Changes.Header}">
+                <Expander.Header>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left"
+                                   Style="{StaticResource Text.PanelHeader}"
+                                   Text="{DynamicResource Changes.Header}" />
+                        <!-- Замечания и предупреждения — итог анализа; показатели исправлений появятся с обработкой текста -->
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Text.Caption}" AutomationProperties.AutomationId="IssueCount">
+                                <Run Text="{DynamicResource Changes.Issues}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding IssueCount, Mode=OneWay, StringFormat=N0, TargetNullValue={StaticResource Common.NoValue}}" />
+                            </TextBlock>
+                            <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}">
+                                <Run Text="{DynamicResource Changes.Fixes}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                            </TextBlock>
+                            <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}">
+                                <Run Text="{DynamicResource Changes.Removed}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                            </TextBlock>
+                            <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}">
+                                <Run Text="{DynamicResource Changes.Replaced}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{DynamicResource Common.NoValue}" />
+                            </TextBlock>
+                            <TextBlock Margin="20,0,0,0" Style="{StaticResource Text.Caption}" AutomationProperties.AutomationId="WarningCount">
+                                <Run Text="{DynamicResource Changes.Warnings}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding WarningCount, Mode=OneWay, StringFormat=N0, TargetNullValue={StaticResource Common.NoValue}}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+                </Expander.Header>
+
+                <Border Padding="14,12,14,14" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0"
+                                   Grid.Column="0"
+                                   Margin="0,1,10,0"
+                                   VerticalAlignment="Top"
+                                   Style="{StaticResource Text.Icon}"
+                                   Foreground="{DynamicResource Brush.Text.Secondary}"
+                                   Text="{StaticResource Icon.Info}" />
+
+                        <!-- Состояние анализа -->
+                        <DockPanel Grid.Row="0" Grid.Column="1">
+                            <Button DockPanel.Dock="Right"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Top"
+                                    Command="{Binding AnalyzeCancelCommand}"
+                                    Content="{DynamicResource Analysis.Cancel}"
+                                    ToolTip="{DynamicResource Analysis.Cancel.ToolTip}"
+                                    Visibility="{Binding IsAnalysisRunning, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    AutomationProperties.AutomationId="CancelAnalysisButton" />
+                            <!-- Число замечаний по уровням важности -->
+                            <StackPanel DockPanel.Dock="Right"
+                                        Margin="12,0,0,0"
+                                        VerticalAlignment="Top"
+                                        Orientation="Horizontal"
+                                        ToolTip="{DynamicResource Analysis.Severity.ToolTip}"
+                                        Visibility="{Binding HasIssues, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                        AutomationProperties.AutomationId="SeverityCounts">
+                                <StackPanel Margin="0,0,16,0" Orientation="Horizontal">
+                                    <Ellipse Margin="0,0,6,0" Style="{StaticResource Shape.SeverityMarker}" Fill="{DynamicResource Brush.Severity.Critical}" />
+                                    <TextBlock Style="{StaticResource Text.Caption}">
+                                        <Run Text="{DynamicResource Analysis.Severity.Critical}" />
+                                        <Run Style="{StaticResource Text.MetricValue}" Text="{Binding CriticalCount, Mode=OneWay, StringFormat=N0}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,16,0" Orientation="Horizontal">
+                                    <Ellipse Margin="0,0,6,0" Style="{StaticResource Shape.SeverityMarker}" Fill="{DynamicResource Brush.Severity.Warning}" />
+                                    <TextBlock Style="{StaticResource Text.Caption}">
+                                        <Run Text="{DynamicResource Analysis.Severity.Warning}" />
+                                        <Run Style="{StaticResource Text.MetricValue}" Text="{Binding WarningCount, Mode=OneWay, StringFormat=N0}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Margin="0,0,6,0" Style="{StaticResource Shape.SeverityMarker}" Fill="{DynamicResource Brush.Severity.Information}" />
+                                    <TextBlock Style="{StaticResource Text.Caption}">
+                                        <Run Text="{DynamicResource Analysis.Severity.Information}" />
+                                        <Run Style="{StaticResource Text.MetricValue}" Text="{Binding InformationCount, Mode=OneWay, StringFormat=N0}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" AutomationProperties.AutomationId="AnalysisStatus">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{DynamicResource Analysis.Status.NotStarted}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AnalysisState}" Value="{x:Static viewModels:AnalysisState.Running}">
+                                                    <Setter Property="Text" Value="{DynamicResource Analysis.Status.Running}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding AnalysisState}" Value="{x:Static viewModels:AnalysisState.Completed}">
+                                                    <Setter Property="Text" Value="{DynamicResource Analysis.Status.Completed}" />
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding AnalysisState}" Value="{x:Static viewModels:AnalysisState.Completed}" />
+                                                        <Condition Binding="{Binding HasNoIssues}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Text" Value="{DynamicResource Analysis.Status.CompletedNoIssues}" />
+                                                </MultiDataTrigger>
+                                                <DataTrigger Binding="{Binding AnalysisState}" Value="{x:Static viewModels:AnalysisState.Canceled}">
+                                                    <Setter Property="Text" Value="{DynamicResource Analysis.Status.Canceled}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding AnalysisState}" Value="{x:Static viewModels:AnalysisState.Outdated}">
+                                                    <Setter Property="Text" Value="{DynamicResource Analysis.Status.Outdated}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding AnalysisState}" Value="{x:Static viewModels:AnalysisState.Failed}">
+                                                    <Setter Property="Text" Value="{DynamicResource Analysis.Status.Failed}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{DynamicResource Analysis.Status.NotStarted.Details}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AnalysisState}" Value="{x:Static viewModels:AnalysisState.NotStarted}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <TextBlock Margin="0,4,0,0"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Brush.Severity.Critical}"
+                                           Text="{Binding AnalysisErrorMessage}"
+                                           AutomationProperties.AutomationId="AnalysisError">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AnalysisState}" Value="{x:Static viewModels:AnalysisState.Failed}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- Статистика текста -->
+                        <WrapPanel Grid.Row="1"
+                                   Grid.Column="1"
+                                   Margin="0,8,0,0"
+                                   Visibility="{Binding HasResult, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                   AutomationProperties.AutomationId="AnalysisStatistics">
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Analysis.Stats.Utf16.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.Utf16}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding Statistics.Utf16Length, Mode=OneWay, StringFormat=N0}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Analysis.Stats.Scalars.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.Scalars}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding Statistics.ScalarValueCount, Mode=OneWay, StringFormat=N0}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Analysis.Stats.Graphemes.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.Graphemes}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding Statistics.GraphemeCount, Mode=OneWay, StringFormat=N0}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Analysis.Stats.InvalidUtf16.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.InvalidUtf16}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding Statistics.InvalidUtf16CodeUnitCount, Mode=OneWay, StringFormat=N0}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Stats.Words.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.Words}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding Statistics.WordCount, Mode=OneWay, StringFormat=N0}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}">
+                                <Run Text="{DynamicResource Analysis.Stats.Lines}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding Statistics.LineCount, Mode=OneWay, StringFormat=N0}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Analysis.Stats.LineBreaks.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.LineBreaks}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding LineBreakSummary, Mode=OneWay, TargetNullValue={StaticResource Common.NoValue}}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Analysis.Stats.Normalization.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.Normalization}" />
+                                <Run Style="{StaticResource Text.MetricValue}"
+                                     Text="{Binding AnalysisResult.Normalization.Status, Mode=OneWay, Converter={StaticResource EnumToResourceConverter}}" />
+                                <Run Text="{Binding AnalysisResult.Normalization.UndeterminedReason, Mode=OneWay, Converter={StaticResource EnumToResourceConverter}}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Analysis.Stats.Protected.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.Protected}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding AnalysisResult.ProtectedSpans.Count, Mode=OneWay, StringFormat=N0}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Analysis.Stats.Elapsed.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.Elapsed}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding AnalysisElapsedMilliseconds, Mode=OneWay, StringFormat=N0}" />
+                                <Run Text="{DynamicResource Units.Milliseconds}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.AnalysisMetric}" ToolTip="{DynamicResource Analysis.Stats.Unicode.ToolTip}">
+                                <Run Text="{DynamicResource Analysis.Stats.Unicode}" />
+                                <Run Style="{StaticResource Text.MetricValue}" Text="{Binding UnicodeVersion, Mode=OneWay}" />
+                            </TextBlock>
+                        </WrapPanel>
+
+                        <!-- Число замечаний по категориям -->
+                        <WrapPanel Grid.Row="2"
+                                   Grid.Column="1"
+                                   Visibility="{Binding HasIssues, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                   AutomationProperties.AutomationId="CategoryCounts">
+                            <ItemsControl Focusable="False"
+                                          ItemsSource="{Binding IssueCategoryCounts}"
+                                          ToolTip="{DynamicResource Analysis.Categories.ToolTip}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{StaticResource Text.AnalysisMetric}">
+                                            <Run Text="{Binding Key, Mode=OneWay, Converter={StaticResource EnumToResourceConverter}}" /><Run Text=":" />
+                                            <Run Style="{StaticResource Text.MetricValue}" Text="{Binding Value, Mode=OneWay, StringFormat=N0}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </WrapPanel>
+
+                        <!-- Перечень замечаний. Выбор замечания выделяет его фрагмент в исходном тексте,
+                             двойной щелчок или Enter переводит фокус в поле исходного текста. -->
+                        <ListView x:Name="IssuesList"
+                                  Grid.Row="3"
+                                  Grid.Column="0"
+                                  Grid.ColumnSpan="2"
+                                  MinHeight="78"
+                                  Margin="0,8,0,0"
+                                  Style="{StaticResource ListView.Report}"
+                                  BorderBrush="{DynamicResource Brush.Divider}"
+                                  BorderThickness="1"
+                                  ItemsSource="{Binding Issues}"
+                                  SelectedItem="{Binding SelectedIssue}"
+                                  Visibility="{Binding HasIssues, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                  SelectionChanged="OnIssueSelectionChanged"
+                                  MouseDoubleClick="OnIssueListMouseDoubleClick"
+                                  KeyDown="OnIssueListKeyDown"
+                                  AutomationProperties.AutomationId="IssuesList"
+                                  AutomationProperties.Name="{DynamicResource Issues.List}">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem" BasedOn="{StaticResource ListViewItem.Report}">
+                                    <Setter Property="ToolTip" Value="{Binding Converter={StaticResource IssueToolTipConverter}}" />
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.View>
+                                <GridView AllowsColumnReorder="False" ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeader.Report}">
+                                    <GridViewColumn Width="144">
+                                        <GridViewColumn.Header>
+                                            <TextBlock Text="{DynamicResource Issues.Column.Severity}" />
+                                        </GridViewColumn.Header>
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Margin="0,0,6,0" Style="{StaticResource Shape.IssueSeverityMarker}" />
+                                                    <TextBlock Style="{StaticResource Text.Cell}"
+                                                               Text="{Binding Severity, Converter={StaticResource EnumToResourceConverter}}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Width="150">
+                                        <GridViewColumn.Header>
+                                            <TextBlock Text="{DynamicResource Issues.Column.Category}" />
+                                        </GridViewColumn.Header>
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource Text.Cell}"
+                                                           Text="{Binding Category, Converter={StaticResource EnumToResourceConverter}}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Width="68">
+                                        <GridViewColumn.Header>
+                                            <TextBlock Text="{DynamicResource Issues.Column.Character}" />
+                                        </GridViewColumn.Header>
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource Text.Cell}" Text="{Binding DisplayText}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Width="128">
+                                        <GridViewColumn.Header>
+                                            <TextBlock Text="{DynamicResource Issues.Column.Unicode}" />
+                                        </GridViewColumn.Header>
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource Text.Cell.Code}" Text="{Binding CodePointNotation}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Width="64">
+                                        <GridViewColumn.Header>
+                                            <TextBlock Text="{DynamicResource Issues.Column.Position}" />
+                                        </GridViewColumn.Header>
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource Text.Cell.Code}" Text="{Binding Position}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Width="80">
+                                        <GridViewColumn.Header>
+                                            <TextBlock Text="{DynamicResource Issues.Column.Protected}" />
+                                        </GridViewColumn.Header>
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource Text.Cell}"
+                                                           Text="{Binding ProtectedSpan.Kind, Converter={StaticResource EnumToResourceConverter}, FallbackValue=''}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Width="360">
+                                        <GridViewColumn.Header>
+                                            <TextBlock Text="{DynamicResource Issues.Column.Description}" />
+                                        </GridViewColumn.Header>
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource Text.Cell}" Text="{Binding Description}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </Grid>
+                </Border>
+            </Expander>
+        </Border>
+    </Grid>
+</Window>

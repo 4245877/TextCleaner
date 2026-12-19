@@ -1,0 +1,29 @@
+<Project>
+
+  <!--
+    Общие параметры сборки для всех проектов решения.
+    Целевая платформа (TargetFramework) задаётся в каждом проекте отдельно:
+    ядро (TextCleaner.Core) обязано оставаться независимым от Windows.
+  -->
+
+  <PropertyGroup Label="Язык и компилятор">
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Качество кода">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- XML-документация нужна в том числе для проверки неиспользуемых using (IDE0005) при сборке. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Сведения о продукте">
+    <Product>TextCleaner</Product>
+    <Company>TextCleaner</Company>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Настольное приложение WPF (MVVM): представления, модели представлений, ресурсы оформления.
+    Бизнес-логика обработки текста здесь не размещается — она находится в TextCleaner.Core.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Исполняемый файл называется TextCleaner.exe; пространства имён — TextCleaner.Desktop.* -->
+    <AssemblyName>TextCleaner</AssemblyName>
+    <RootNamespace>TextCleaner.Desktop</RootNamespace>
+    <!-- Манифест объявляет поддержку Windows 10/11 и осведомлённость о DPI каждого монитора (PerMonitorV2). -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- XML-документация обязательна только для публичного API библиотек (Core, Infrastructure). -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AvalonEdit" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TextCleaner.Core\TextCleaner.Core.csproj" />
+    <ProjectReference Include="..\TextCleaner.Infrastructure\TextCleaner.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

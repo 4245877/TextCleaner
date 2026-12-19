@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!--
+        Значки — символы системного шрифта Segoe Fluent Icons (Windows 11)
+        с запасным шрифтом Segoe MDL2 Assets (Windows 10); коды символов в обоих шрифтах совпадают.
+        Значки векторные, масштабируются вместе с DPI и не требуют растровых файлов.
+    -->
+
+    <FontFamily x:Key="Font.Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <sys:String x:Key="Icon.Settings">&#xE713;</sys:String>
+    <sys:String x:Key="Icon.ChevronDown">&#xE70D;</sys:String>
+    <sys:String x:Key="Icon.CheckMark">&#xE73E;</sys:String>
+    <sys:String x:Key="Icon.Info">&#xE946;</sys:String>
+
+</ResourceDictionary>

@@ -1,0 +1,171 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!--
+        Строки интерфейса на русском языке.
+
+        Представления получают строки только через DynamicResource по ключу.
+        Другая локализация — это словарь Strings.<язык>.xaml (например, Strings.uk.xaml, Strings.en.xaml)
+        с тем же набором ключей; его подключение не требует изменений в представлениях.
+        Ключи именуются по схеме «Область.Элемент[.Уточнение]». Названия областей не совпадают
+        с префиксами ресурсов оформления (Brush., Text., Button., Editor., Splitter. и т. д.),
+        чтобы по ключу было видно, что это строка (см. docs/DEVELOPMENT.md).
+    -->
+
+    <!-- Приложение -->
+    <sys:String x:Key="App.Title">TextCleaner</sys:String>
+
+    <!-- Общие -->
+    <sys:String x:Key="Common.NoValue">—</sys:String>
+
+    <!-- Панель инструментов -->
+    <sys:String x:Key="Toolbar.Profile">Профиль</sys:String>
+    <sys:String x:Key="Toolbar.Profile.ToolTip">Профиль обработки текста. На текущем этапе выбор профиля не влияет на результат.</sys:String>
+    <sys:String x:Key="Toolbar.Settings">Настройки</sys:String>
+    <sys:String x:Key="Toolbar.Settings.ToolTip">Настройки приложения. Будут доступны в следующих версиях.</sys:String>
+
+    <!-- Профили обработки -->
+    <sys:String x:Key="Profile.Safe">Безопасный</sys:String>
+    <sys:String x:Key="Profile.Standard">Стандартный</sys:String>
+    <sys:String x:Key="Profile.Academic">Академический</sys:String>
+    <sys:String x:Key="Profile.Custom">Пользовательский</sys:String>
+
+    <!-- Панель исходного текста -->
+    <sys:String x:Key="Source.Header">Исходный текст</sys:String>
+    <sys:String x:Key="Source.Placeholder">Вставьте текст (Ctrl+V) или начните ввод</sys:String>
+
+    <!-- Панель обработанного текста -->
+    <sys:String x:Key="Result.Header">Обработанный текст</sys:String>
+    <sys:String x:Key="Result.Placeholder">Здесь появится обработанный текст</sys:String>
+
+    <!-- Разделитель панелей (имя для экранного диктора) -->
+    <sys:String x:Key="Panels.Splitter">Изменить ширину текстовых панелей</sys:String>
+
+    <!-- Статистика текста -->
+    <sys:String x:Key="Stats.Characters">Символов:</sys:String>
+    <sys:String x:Key="Stats.Characters.ToolTip">Число символов в том виде, в котором их видит читатель (графем). Значение появляется после анализа.</sys:String>
+    <sys:String x:Key="Stats.Words">Слов:</sys:String>
+    <sys:String x:Key="Stats.Words.ToolTip">Число слов по правилам подсчёта TextCleaner. Значение появляется после анализа.</sys:String>
+
+    <!-- Действия -->
+    <sys:String x:Key="Actions.AutoProcessOnPaste">Автоматическая обработка при вставке</sys:String>
+    <sys:String x:Key="Actions.AutoProcessOnPaste.ToolTip">Обрабатывать текст сразу после вставки. Будет доступно в следующих версиях.</sys:String>
+    <sys:String x:Key="Actions.Paste">Вставить</sys:String>
+    <sys:String x:Key="Actions.Paste.ToolTip">Вставить текст из буфера обмена в поле исходного текста. Будет доступно в следующих версиях.</sys:String>
+    <sys:String x:Key="Actions.Analyze">Анализировать</sys:String>
+    <sys:String x:Key="Actions.Analyze.ToolTip">Проверить исходный текст: невидимые и управляющие символы, нестандартные пробелы, переносы строк, нормализацию Unicode (F5). Текст не изменяется.</sys:String>
+    <sys:String x:Key="Actions.Process">Обработать</sys:String>
+    <sys:String x:Key="Actions.Process.ToolTip">Обработать исходный текст с выбранным профилем. Будет доступно в следующих версиях.</sys:String>
+    <sys:String x:Key="Actions.Clear">Очистить поля</sys:String>
+    <sys:String x:Key="Actions.Clear.ToolTip">Очистить поля исходного и обработанного текста</sys:String>
+    <sys:String x:Key="Actions.Copy">Копировать</sys:String>
+    <sys:String x:Key="Actions.Copy.ToolTip">Скопировать обработанный текст в буфер обмена. Будет доступно в следующих версиях.</sys:String>
+
+    <!-- Панель изменений -->
+    <sys:String x:Key="Changes.Header">Анализ и изменения</sys:String>
+    <sys:String x:Key="Changes.Issues">Замечаний:</sys:String>
+    <sys:String x:Key="Changes.Fixes">Исправлений:</sys:String>
+    <sys:String x:Key="Changes.Removed">Удалено символов:</sys:String>
+    <sys:String x:Key="Changes.Replaced">Заменено символов:</sys:String>
+    <sys:String x:Key="Changes.Warnings">Предупреждений:</sys:String>
+
+    <!-- Анализ текста: состояние -->
+    <sys:String x:Key="Analysis.Status.NotStarted">Нажмите «Анализировать» (F5), чтобы проверить исходный текст</sys:String>
+    <sys:String x:Key="Analysis.Status.NotStarted.Details">Анализ находит невидимые и управляющие символы, нестандартные пробелы, смешанные переносы строк, некорректный UTF-16 и текст не в форме NFC. Исходный текст при этом не изменяется; исправление появится на следующих этапах.</sys:String>
+    <sys:String x:Key="Analysis.Status.Running">Выполняется анализ…</sys:String>
+    <sys:String x:Key="Analysis.Status.Completed">Анализ выполнен. Выберите замечание — оно выделится в тексте.</sys:String>
+    <sys:String x:Key="Analysis.Status.CompletedNoIssues">Анализ выполнен: замечаний нет.</sys:String>
+    <sys:String x:Key="Analysis.Status.Canceled">Анализ отменён.</sys:String>
+    <sys:String x:Key="Analysis.Status.Outdated">Исходный текст изменён, результаты анализа сброшены. Нажмите «Анализировать», чтобы проверить текст заново.</sys:String>
+    <sys:String x:Key="Analysis.Status.Failed">Не удалось выполнить анализ:</sys:String>
+    <sys:String x:Key="Analysis.Cancel">Отменить</sys:String>
+    <sys:String x:Key="Analysis.Cancel.ToolTip">Остановить анализ (Esc)</sys:String>
+
+    <!-- Анализ текста: статистика -->
+    <sys:String x:Key="Analysis.Stats.Utf16">UTF-16:</sys:String>
+    <sys:String x:Key="Analysis.Stats.Utf16.ToolTip">Длина текста в кодовых единицах UTF-16</sys:String>
+    <sys:String x:Key="Analysis.Stats.Scalars">Кодовых точек:</sys:String>
+    <sys:String x:Key="Analysis.Stats.Scalars.ToolTip">Число скалярных значений Unicode; эмодзи вне базовой плоскости — одно значение из двух единиц UTF-16</sys:String>
+    <sys:String x:Key="Analysis.Stats.Graphemes">Графем:</sys:String>
+    <sys:String x:Key="Analysis.Stats.Graphemes.ToolTip">Число символов в том виде, в котором их видит читатель (расширенных кластеров графем)</sys:String>
+    <sys:String x:Key="Analysis.Stats.InvalidUtf16">Некорректных UTF-16:</sys:String>
+    <sys:String x:Key="Analysis.Stats.InvalidUtf16.ToolTip">Число непарных суррогатов — кодовых единиц UTF-16, не образующих символа</sys:String>
+    <sys:String x:Key="Analysis.Stats.Words">Слов:</sys:String>
+    <sys:String x:Key="Analysis.Stats.Lines">Строк:</sys:String>
+    <sys:String x:Key="Analysis.Stats.LineBreaks">Переносы:</sys:String>
+    <sys:String x:Key="Analysis.Stats.LineBreaks.ToolTip">Использованные варианты переноса строки и их число</sys:String>
+    <sys:String x:Key="Analysis.Stats.Normalization">NFC:</sys:String>
+    <sys:String x:Key="Analysis.Stats.Normalization.ToolTip">Соответствие текста форме нормализации Unicode NFC (текст при проверке не изменяется)</sys:String>
+    <sys:String x:Key="Analysis.Stats.Protected">Защищённых фрагментов:</sys:String>
+    <sys:String x:Key="Analysis.Stats.Protected.ToolTip">Ссылки, адреса почты, DOI, ISBN и код; замечания внутри них отмечаются в колонке «Фрагмент»</sys:String>
+    <sys:String x:Key="Analysis.Stats.Elapsed">Время анализа:</sys:String>
+    <sys:String x:Key="Analysis.Stats.Elapsed.ToolTip">Время от нажатия «Анализировать» до получения результата</sys:String>
+    <sys:String x:Key="Analysis.Stats.Unicode">Unicode</sys:String>
+    <sys:String x:Key="Analysis.Stats.Unicode.ToolTip">Версия встроенных справочных данных Unicode Character Database</sys:String>
+
+    <!-- Анализ текста: число замечаний по уровням важности и категориям -->
+    <sys:String x:Key="Analysis.Severity.Critical">Критических:</sys:String>
+    <sys:String x:Key="Analysis.Severity.Warning">Предупреждений:</sys:String>
+    <sys:String x:Key="Analysis.Severity.Information">Информационных:</sys:String>
+    <sys:String x:Key="Analysis.Severity.ToolTip">Критическое — данные повреждены или текст может отображаться и обрабатываться неверно; предупреждение — символ, вероятно, лишний или ошибочный; информация — символ допустим, но о нём полезно знать.</sys:String>
+    <sys:String x:Key="Analysis.Categories.ToolTip">Число замечаний по категориям</sys:String>
+
+    <!-- Единицы измерения -->
+    <sys:String x:Key="Units.Milliseconds">мс</sys:String>
+
+    <!-- Итог проверки NFC -->
+    <sys:String x:Key="NormalizationStatus.Normalized">соответствует</sys:String>
+    <sys:String x:Key="NormalizationStatus.NotNormalized">не соответствует</sys:String>
+    <sys:String x:Key="NormalizationStatus.Undetermined">не определено</sys:String>
+    <x:Static x:Key="NormalizationUndeterminedReason.None" Member="sys:String.Empty" />
+    <sys:String x:Key="NormalizationUndeterminedReason.InvalidUtf16">(в тексте есть некорректный UTF-16; корректные части соответствуют NFC)</sys:String>
+    <sys:String x:Key="NormalizationUndeterminedReason.NormalizationUnavailable">(нормализация Unicode недоступна в системе)</sys:String>
+
+    <!-- Список замечаний -->
+    <sys:String x:Key="Issues.List">Замечания анализа</sys:String>
+    <sys:String x:Key="Issues.Column.Severity">Уровень</sys:String>
+    <sys:String x:Key="Issues.Column.Category">Категория</sys:String>
+    <sys:String x:Key="Issues.Column.Character">Символ</sys:String>
+    <sys:String x:Key="Issues.Column.Unicode">Unicode</sys:String>
+    <sys:String x:Key="Issues.Column.Position">Позиция</sys:String>
+    <sys:String x:Key="Issues.Column.Protected">Фрагмент</sys:String>
+    <sys:String x:Key="Issues.Column.Description">Описание</sys:String>
+    <!-- Подсказка к замечанию: составные строки форматирования, {0}, {1}… — подставляемые значения -->
+    <sys:String x:Key="Issues.ToolTip.Position">Строка {0}, столбец {1}; смещение {2}, длина {3} (в единицах UTF-16)</sys:String>
+    <sys:String x:Key="Issues.ToolTip.Properties">Свойства Unicode: {0}</sys:String>
+    <sys:String x:Key="Issues.ToolTip.Protected">Внутри защищённого фрагмента: {0}</sys:String>
+    <sys:String x:Key="Issues.ToolTip.Rule">Правило: {0}</sys:String>
+
+    <!-- Уровни важности замечаний -->
+    <sys:String x:Key="IssueSeverity.Information">Информация</sys:String>
+    <sys:String x:Key="IssueSeverity.Warning">Предупреждение</sys:String>
+    <sys:String x:Key="IssueSeverity.Critical">Критическое</sys:String>
+
+    <!-- Категории замечаний -->
+    <sys:String x:Key="IssueCategory.Encoding">Кодировка</sys:String>
+    <sys:String x:Key="IssueCategory.InvisibleCharacters">Невидимые символы</sys:String>
+    <sys:String x:Key="IssueCategory.Whitespace">Пробелы</sys:String>
+    <sys:String x:Key="IssueCategory.ControlCharacters">Управляющие символы</sys:String>
+    <sys:String x:Key="IssueCategory.BidirectionalText">Направление текста</sys:String>
+    <sys:String x:Key="IssueCategory.LineBreaks">Переносы строк</sys:String>
+    <sys:String x:Key="IssueCategory.Normalization">Нормализация</sys:String>
+    <sys:String x:Key="IssueCategory.CombiningMarks">Комбинируемые знаки</sys:String>
+
+    <!-- Типы защищённых фрагментов -->
+    <sys:String x:Key="ProtectedSpanKind.CodeBlock">Блок кода</sys:String>
+    <sys:String x:Key="ProtectedSpanKind.InlineCode">Код</sys:String>
+    <sys:String x:Key="ProtectedSpanKind.Url">URL</sys:String>
+    <sys:String x:Key="ProtectedSpanKind.Email">Почта</sys:String>
+    <sys:String x:Key="ProtectedSpanKind.Doi">DOI</sys:String>
+    <sys:String x:Key="ProtectedSpanKind.Isbn">ISBN</sys:String>
+
+    <!-- Контекстное меню текстовых полей -->
+    <sys:String x:Key="ContextMenu.Undo">Отменить</sys:String>
+    <sys:String x:Key="ContextMenu.Redo">Повторить</sys:String>
+    <sys:String x:Key="ContextMenu.Cut">Вырезать</sys:String>
+    <sys:String x:Key="ContextMenu.Copy">Копировать</sys:String>
+    <sys:String x:Key="ContextMenu.Paste">Вставить</sys:String>
+    <sys:String x:Key="ContextMenu.SelectAll">Выделить всё</sys:String>
+
+</ResourceDictionary>
